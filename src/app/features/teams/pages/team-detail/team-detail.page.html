@@ -62,28 +62,35 @@
               class="problems-filters"
               role="group"
               [attr.aria-label]="'detail.problems' | translate">
-              <button
-                type="button"
-                class="problems-filter"
+              <button type="button" class="problems-filter"
                 [class.problems-filter--active]="problemStatusFilter() === 'all'"
-                (click)="setProblemStatusFilter('all')">
-                {{ 'detail.filterAll' | translate }}
-              </button>
-              <button
-                type="button"
-                class="problems-filter"
+                (click)="setProblemStatusFilter('all')">{{ 'detail.filterAll' | translate }}</button>
+              <button type="button" class="problems-filter"
                 [class.problems-filter--active]="problemStatusFilter() === 'Open'"
-                (click)="setProblemStatusFilter('Open')">
-                {{ 'status.open' | translate }}
-              </button>
-              <button
-                type="button"
-                class="problems-filter"
+                (click)="setProblemStatusFilter('Open')">{{ 'status.open' | translate }}</button>
+              <button type="button" class="problems-filter"
                 [class.problems-filter--active]="problemStatusFilter() === 'Selected'"
-                (click)="setProblemStatusFilter('Selected')">
-                {{ 'status.selected' | translate }}
-              </button>
+                (click)="setProblemStatusFilter('Selected')">{{ 'status.selected' | translate }}</button>
             </div>
+
+            <label class="sr-only" for="problem-author">{{ 'detail.tableAuthor' | translate }}</label>
+            <select id="problem-author" class="bs-select problems-select"
+              [value]="problemAuthorFilter()"
+              (change)="setProblemAuthorFilter($any($event.target).value)">
+              <option value="all">{{ 'detail.tableAllAuthors' | translate }}</option>
+              @for (authorCode of problemAuthors(); track authorCode) {
+                <option [value]="authorCode">{{ memberName(authorCode) }}</option>
+              }
+            </select>
+
+            <label class="sr-only" for="problem-sort">{{ 'detail.tableSort' | translate }}</label>
+            <select id="problem-sort" class="bs-select problems-select"
+              [value]="problemSort()"
+              (change)="setProblemSort($any($event.target).value)">
+              <option value="updated">{{ 'detail.sortUpdated' | translate }}</option>
+              <option value="title">{{ 'detail.sortTitle' | translate }}</option>
+              <option value="solutions">{{ 'detail.sortSolutions' | translate }}</option>
+            </select>
           </div>
         }
       </div>
@@ -125,34 +132,44 @@
           </button>
         </app-empty-state>
       } @else {
-        <ul class="problems">
-          @for (problem of filteredProblems(); track problem.code) {
-            <li>
-              <a class="problem" [routerLink]="['/ideias', problem.code]">
-                <div class="problem__head">
-                  <app-status-badge [status]="problem.status" />
-                  @if (problem.validation !== 'NotTested') {
-                    <app-validation-badge [validation]="problem.validation" />
-                  }
-                </div>
-                <h3 class="problem__title">{{ problem.title }}</h3>
-                @if (problem.description) {
-                  <p class="problem__description">{{ problem.description }}</p>
-                }
-                <div class="problem__foot">
-                  <span class="problem__date">
-                    {{ memberName(problem.autorCode) }} ·
-                    {{ problem.creationDate | dateTime: 'date' }} ·
-                    {{ countsLabel(problem.code) }}
-                  </span>
-                  <span class="problem__arrow" aria-hidden="true">
-                    <app-icon name="arrow" [size]="16" />
-                  </span>
-                </div>
-              </a>
-            </li>
-          }
-        </ul>
+        <div class="problems-table-wrap">
+          <table class="problems-table">
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" (click)="setProblemSort('title')">{{ 'detail.tableProblem' | translate }}</button></th>
+                <th scope="col" class="col-status">{{ 'detail.tableStatus' | translate }}</th>
+                <th scope="col" class="col-author">{{ 'detail.tableAuthor' | translate }}</th>
+                <th scope="col" class="col-updated"><button type="button" (click)="setProblemSort('updated')">{{ 'detail.tableUpdated' | translate }}</button></th>
+                <th scope="col" class="col-number"><button type="button" (click)="setProblemSort('solutions')">{{ 'detail.tableSolutions' | translate }}</button></th>
+                <th scope="col" class="col-number">{{ 'detail.tableFinals' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (problem of filteredProblems(); track problem.code) {
+                <tr [routerLink]="['/ideias', problem.code]" class="problem-row">
+                  <td class="problem-cell">
+                    <a class="problem-link">
+                      <strong class="problem__title">{{ problem.title }}</strong>
+                      @if (problem.description) {
+                        <span class="problem__description">{{ problem.description }}</span>
+                      }
+                    </a>
+                  </td>
+                  <td class="col-status">
+                    <app-status-badge [status]="problem.status" />
+                    @if (problem.validation !== 'NotTested') {
+                      <app-validation-badge [validation]="problem.validation" />
+                    }
+                  </td>
+                  <td class="col-author"><span class="problem__author">{{ memberName(problem.autorCode) }}</span></td>
+                  <td class="col-updated"><span class="mobile-label">{{ 'detail.tableUpdated' | translate }}</span><time class="problem__date">{{ problem.creationDate | dateTime: 'date' }}</time></td>
+                  <td class="col-number col-solutions"><span class="mobile-label">{{ 'detail.tableSolutions' | translate }}</span>{{ problemCounts().get(problem.code)?.solutions ?? 0 }}</td>
+                  <td class="col-number col-finals"><span class="mobile-label">{{ 'detail.tableFinals' | translate }}</span>{{ problemCounts().get(problem.code)?.finals ?? 0 }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     </section>
 
@@ -332,6 +349,16 @@
           </div>
         </app-card>
       </div>
+      <footer class="detail__settings-bar">
+        <button appButton variant="filled" type="button" [disabled]="!dirty()" [loading]="saving()" (click)="save()">
+          {{ 'detail.save' | translate }}
+        </button>
+        @if (dirty()) {
+          <button appButton variant="outline" type="button" (click)="reset()">
+            {{ 'detail.undo' | translate }}
+          </button>
+        }
+      </footer>
     </aside>
   </div>
 

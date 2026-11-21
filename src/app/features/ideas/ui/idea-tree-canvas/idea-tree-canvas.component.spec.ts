@@ -347,8 +347,8 @@ describe('IdeaTreeCanvas pan/zoom', () => {
 
     expect(ys).toHaveLength(4);
     for (let i = 1; i < ys.length; i += 1) {
-      // card tem 148px de altura; irmãos precisam de >= 176px (148 + 28 de vão)
-      expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(184);
+      // card tem 112px de altura; irmãos precisam de >= 140px (112 + 28 de vão)
+      expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(140);
     }
   });
 
@@ -395,7 +395,7 @@ describe('IdeaTreeCanvas pan/zoom', () => {
     expect(solution.x).toBeGreaterThanOrEqual(root.x + root.w);
   });
 
-  it('spaces siblings without overlap in portrait (cards 250px wide)', async () => {
+  it('spaces siblings without overlap in portrait (cards 240px wide)', async () => {
     const nodes = [
       node('ROOT-1', null, 'Problema raiz'),
       node('SOL-1', 'ROOT-1', 'Solução um'),
@@ -420,8 +420,8 @@ describe('IdeaTreeCanvas pan/zoom', () => {
 
     expect(xs).toHaveLength(3);
     for (let i = 1; i < xs.length; i += 1) {
-      // card tem 250px de largura; irmãos precisam de >= 278px (28px de vão)
-      expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(278);
+      // card tem 240px de largura; irmãos precisam de >= 268px (28px de vão)
+      expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(268);
     }
   });
 

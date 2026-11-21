@@ -49,27 +49,27 @@ export type BannerTone = 'info' | 'error' | 'demo' | 'success';
         padding: 12px 16px;
         border: 1px solid var(--line);
         border-radius: var(--radius-control);
-        background: var(--card);
+        background: var(--surface);
       }
 
       .banner--info {
-        background: var(--soft);
-        border-color: var(--soft);
+        background: var(--surface-2);
+        border-color: var(--surface-2);
       }
 
       .banner--demo {
-        background: var(--soft);
-        border-color: var(--teal);
+        background: var(--surface-2);
+        border-color: var(--accent);
       }
 
       .banner--error {
-        background: var(--card);
+        background: var(--surface);
         border-color: var(--danger);
       }
 
       .banner--success {
-        background: var(--card);
-        border-color: var(--teal);
+        background: var(--surface);
+        border-color: var(--accent);
       }
 
       .banner__text {

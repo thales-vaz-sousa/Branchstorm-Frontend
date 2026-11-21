@@ -39,9 +39,10 @@ export interface TabItem {
 
       .tabs {
         display: flex;
-        gap: var(--space-6);
+        justify-content: space-between;
+        gap: var(--space-2);
         /* Respiro nas pontas: alinhado com o gutter do cabeçalho/corpo. */
-        padding-inline: var(--space-5);
+        padding-inline: var(--space-4);
         border-bottom: 1px solid var(--line);
         overflow-x: auto;
         scrollbar-width: none;
@@ -55,7 +56,9 @@ export interface TabItem {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 0 0 14px;
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 var(--space-1) 12px;
         background: transparent;
         border: 0;
         border-bottom: 2px solid transparent;
@@ -74,20 +77,20 @@ export interface TabItem {
       }
 
       .tabs__tab[aria-selected='true'] {
-        color: var(--tink);
-        border-bottom-color: var(--teal);
+        color: var(--muted);
+        border-bottom-color: var(--accent);
       }
 
       .tabs__count {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 18px;
-        height: 18px;
+        min-width: 16px;
+        height: 16px;
         padding: 0 5px;
-        border-radius: var(--radius-pill);
-        background: var(--soft);
-        color: var(--tink);
+        border-radius: var(--radius-badge);
+        background: var(--surface-2);
+        color: var(--muted);
         font-size: 11px;
         font-weight: 700;
         line-height: 1;

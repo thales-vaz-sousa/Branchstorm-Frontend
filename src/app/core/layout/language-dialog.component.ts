@@ -48,7 +48,7 @@ import { I18nService, type LangCode } from '@core/i18n/i18n.service';
         border-bottom: 1px solid var(--line);
         background: transparent;
         color: var(--ink);
-        font-size: var(--text-base);
+        font-size: var(--text-md);
         text-align: left;
         cursor: pointer;
       }
@@ -58,12 +58,12 @@ import { I18nService, type LangCode } from '@core/i18n/i18n.service';
       }
 
       .lang__option:hover {
-        background: var(--soft);
+        background: var(--surface-2);
         border-radius: var(--radius-control);
       }
 
       .lang__option--active {
-        color: var(--tink);
+        color: var(--muted);
         font-weight: 600;
       }
     `,

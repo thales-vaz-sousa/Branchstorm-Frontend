@@ -65,7 +65,7 @@ export interface ReasonDialogData {
 
       .reason__danger {
         background: var(--danger);
-        color: var(--on-solid);
+        color: var(--on-accent);
       }
     `,
   ],

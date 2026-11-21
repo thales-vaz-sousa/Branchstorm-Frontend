@@ -38,7 +38,7 @@ export interface ConfirmDialogData {
   styles: [
     `
       .confirm__message {
-        font-size: var(--text-base);
+        font-size: var(--text-md);
         color: var(--muted);
       }
 
@@ -51,7 +51,7 @@ export interface ConfirmDialogData {
 
       .confirm__danger {
         background: var(--danger);
-        color: var(--on-solid);
+        color: var(--on-accent);
       }
     `,
   ],

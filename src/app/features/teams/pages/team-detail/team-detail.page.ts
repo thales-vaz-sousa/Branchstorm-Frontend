@@ -94,28 +94,42 @@ export class TeamDetailPage {
   protected readonly selectedUserCode = signal<string | null>(null);
   protected readonly selectedRole = signal<TeamMemberRole>(TeamMemberRole.Collaborator);
 
-  /** Busca e filtro rápido da lista de problemas (coluna principal). */
+  /** Busca e filtros da tabela de problemas (coluna principal). */
   protected readonly problemQuery = signal('');
   protected readonly problemStatusFilter = signal<'all' | 'Open' | 'Selected'>('all');
+  protected readonly problemAuthorFilter = signal('all');
+  protected readonly problemSort = signal<'title' | 'updated' | 'solutions'>('updated');
+  protected readonly problemAuthors = computed(() => {
+    const codes = new Set(this.problems().map((problem) => problem.autorCode).filter((code): code is string => !!code));
+    return [...codes].sort((a, b) => this.memberName(a).localeCompare(this.memberName(b)));
+  });
   protected readonly filteredProblems = computed(() => {
     const query = this.problemQuery().trim().toLowerCase();
     const status = this.problemStatusFilter();
+    const author = this.problemAuthorFilter();
 
-    return this.problems().filter((problem) => {
-      if (status !== 'all' && problem.status !== status) {
-        return false;
-      }
-
-      if (!query) {
-        return true;
-      }
+    const filtered = this.problems().filter((problem) => {
+      if (status !== 'all' && problem.status !== status) return false;
+      if (author !== 'all' && problem.autorCode !== author) return false;
+      if (!query) return true;
 
       const haystack = `${problem.title} ${problem.description ?? ''}`.toLowerCase();
       return haystack.includes(query);
     });
+
+    return [...filtered].sort((a, b) => {
+      if (this.problemSort() === 'title') return a.title.localeCompare(b.title);
+      if (this.problemSort() === 'solutions') {
+        return (this.problemCounts().get(b.code)?.solutions ?? 0) - (this.problemCounts().get(a.code)?.solutions ?? 0);
+      }
+      return b.creationDate.localeCompare(a.creationDate);
+    });
   });
   protected readonly hasProblemFilters = computed(
-    () => this.problemQuery().trim().length > 0 || this.problemStatusFilter() !== 'all',
+    () =>
+      this.problemQuery().trim().length > 0 ||
+      this.problemStatusFilter() !== 'all' ||
+      this.problemAuthorFilter() !== 'all',
   );
 
   /** Sessão de ajustes (nome + membros) no mobile (≤960px): abre pelo botão
@@ -327,9 +341,18 @@ export class TeamDetailPage {
     this.problemStatusFilter.set(filter);
   }
 
+  protected setProblemAuthorFilter(value: string): void {
+    this.problemAuthorFilter.set(value);
+  }
+
+  protected setProblemSort(value: 'title' | 'updated' | 'solutions'): void {
+    this.problemSort.set(value);
+  }
+
   protected clearProblemFilters(): void {
     this.problemQuery.set('');
     this.problemStatusFilter.set('all');
+    this.problemAuthorFilter.set('all');
   }
 
   protected addMember(): void {

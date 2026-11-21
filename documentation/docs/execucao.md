@@ -25,50 +25,43 @@ O projeto tem duas partes independentes:
 ## Frontend
 
 ```bash
-cd UI/BrainstormUI
 npm install
 npm start
 ```
 
 A aplicação abre em [http://localhost:4200](http://localhost:4200).
 
-### Modo demonstração (padrão em desenvolvimento)
+### Escolhendo o ambiente
 
-O ambiente de desenvolvimento sobe com `useMocks: true`. Um `HttpInterceptor` intercepta as
-requisições para `/api/**` e responde com dados semeados no `localStorage` — pessoas, equipes,
-ideias, hipóteses e feedback. **Nenhum serviço .NET precisa estar rodando.**
+O botão no cabeçalho (ao lado do idioma) alterna entre:
 
-Para desligar o modo demonstração:
+| Opção        | Origem dos dados                                            |
+| ------------ | ----------------------------------------------------------- |
+| Demo         | mocks no navegador; nenhum serviço .NET precisa estar ativo |
+| API local    | gateway em `http://localhost:5010` (via proxy no dev)        |
+| API produção | `https://api.branchstorm.tech`                              |
+
+A escolha fica em `bs.env` no `localStorage` e recarrega a página. Dentro da Demo, as flags
+`bs.mock.*` continuam controlando cada serviço; para restaurar os dados semeados:
 
 ```js
-localStorage.setItem('bs.useMocks', 'false');
+localStorage.removeItem('bs.mock.db.v3');
 location.reload();
 ```
 
-Para religar e/ou restaurar os dados de exemplo:
+### Conectando ao gateway local
 
-```js
-localStorage.setItem('bs.useMocks', 'true');
-localStorage.removeItem('bs.mock.db.v1');
-location.reload();
+Suba o `BranchstormApiClient` em `http://localhost:5010` e selecione **API local**. Em
+desenvolvimento o `proxy.conf.json` encaminha `/api/**` para essa porta, evitando CORS:
+
+```json
+{
+  "/api": { "target": "http://localhost:5010", "changeOrigin": true }
+}
 ```
 
-### Conectando ao backend real
-
-Com o modo demonstração desligado, o `proxy.conf.json` encaminha as chamadas para os serviços
-locais:
-
-| Rota               | Serviço             | Porta |
-| ------------------ | ------------------- | ----- |
-| `/api/user`        | UserServiceApi      | 5252  |
-| `/api/team`        | TeamServiceApi      | 5236  |
-| `/api/idea`        | IdeaServiceApi      | 5221  |
-| `/api/hypothesis`  | HypothesisServiceApi| 5001  |
-| `/api/feedbacks`   | FeedbackApi         | 5002  |
-| `/api`             | Gateway             | 5000  |
-
-As portas de Hipóteses e Feedback são placeholders até os serviços serem finalizados; ajuste em
-`proxy.conf.json` se necessário.
+Em build de produção, a opção **API local** aponta diretamente para `localhost:5010` e depende de
+CORS habilitado no gateway.
 
 :::info Autenticação provisória
 Enquanto o backend não possui login, o frontend guarda a pessoa selecionada no `localStorage` e
@@ -81,8 +74,9 @@ envia o cabeçalho `X-User-Code` em todas as requisições. É uma solução de 
 npm run build
 ```
 
-O resultado fica em `dist/branchstorm-ui/browser`. O ambiente de produção aponta para o gateway
-`https://api.branchstorm.tech` e desliga o modo demonstração.
+O resultado fica em `dist/branchstorm-ui/browser`. Por padrão o ambiente de produção aponta para
+`https://api.branchstorm.tech`; o seletor de ambiente continua disponível para trocar a origem dos
+dados em tempo de execução.
 
 ## Testes e qualidade
 

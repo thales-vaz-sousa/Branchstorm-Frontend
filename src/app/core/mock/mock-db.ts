@@ -1780,24 +1780,25 @@ export function linkStatus(value: string): LinkStatus {
   return 'Open';
 }
 
-export function linkTypeName(value: number): LinkTypeName {
-  if (value === 1) {
+/** Aceita o enum numérico antigo e as strings snake_case do gateway. */
+export function linkTypeName(value: number | string): LinkTypeName {
+  if (value === 1 || /solution/i.test(String(value))) {
     return 'Solution';
   }
 
-  if (value === 2) {
+  if (value === 2 || /version/i.test(String(value))) {
     return 'Version';
   }
 
   return 'Problem';
 }
 
-export function linkValidationName(value: number): LinkValidationName {
-  if (value === 1) {
+export function linkValidationName(value: number | string): LinkValidationName {
+  if (value === 1 || /validated/i.test(String(value))) {
     return 'Validated';
   }
 
-  if (value === 2) {
+  if (value === 2 || /refuted/i.test(String(value))) {
     return 'Refuted';
   }
 

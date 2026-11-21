@@ -167,17 +167,17 @@ export interface HypothesisResultDialogData {
       }
 
       .result-option--selected {
-        border-color: var(--teal);
+        border-color: var(--accent);
       }
 
       .result-option--selected .result-option__mark {
-        border-color: var(--teal);
-        background: var(--teal);
-        color: var(--on-solid);
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
       }
 
       .result-option:focus-within {
-        outline: 2px solid var(--teal);
+        outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
 

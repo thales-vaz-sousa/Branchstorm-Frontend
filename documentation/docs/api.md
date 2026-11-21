@@ -9,8 +9,12 @@ description: Endpoints, modelos de request/response, enums e compatibilidade do 
 # Contrato da API
 
 O frontend fala com um único host: o **gateway**. Em desenvolvimento, `environment.apiUrl` é
-vazio e o `proxy.conf.json` encaminha `/api/*` para os serviços locais. Em produção, a base é
-`https://api.branchstorm.tech`.
+vazio e o `proxy.conf.json` encaminha `/api/*` para o gateway local (`http://localhost:5010`).
+Em produção, a base é `https://api.branchstorm.tech`.
+
+O seletor no cabeçalho alterna entre **Demo** (mocks), **API local** e **API produção**. A escolha
+fica em `localStorage` (`bs.env`) e recarrega a aplicação; `ApiClient` e `mock-mode` leem essa
+escolha em tempo de execução.
 
 ```ts
 // src/environments/environment.ts
@@ -18,7 +22,8 @@ export const environment: AppEnvironment = {
   production: true,
   apiUrl: 'https://api.branchstorm.tech',
   docsUrl: 'https://docs.branchstorm.tech',
-  useMocks: false,
+  // Valor inicial quando não há escolha salva no seletor de ambiente.
+  useMocks: true,
 };
 ```
 
@@ -29,9 +34,9 @@ export const environment: AppEnvironment = {
 | Formato          | JSON (`application/json`)                                             |
 | Códigos          | `string` opaca, gerada pelo backend                                   |
 | Datas            | ISO 8601 em UTC                                                       |
-| Autenticação     | provisória: cabeçalho `X-User-Code` com o código da pessoa            |
-| Correlação       | cabeçalho `X-Correlation-Id`, gerado no frontend e ecoado pelo backend |
-| Erros            | `ProblemDetails` (`title`, `status`, `detail`, `errors`)              |
+| Autenticação     | o UI envia `X-User-Code`, mas o gateway ainda não o usa                |
+| Correlação       | o UI envia `X-Correlation-Id`, mas o gateway ainda não o ecoa         |
+| Erros            | o gateway ainda não retorna `ProblemDetails` de forma consistente     |
 | Paginação        | não implementada; as listas retornam todos os registros               |
 
 Cabeçalhos enviados pelo frontend:
@@ -43,24 +48,24 @@ X-Correlation-Id: 6f1c2f1e-7d4a-4f4e-9a3e-2f0a1b7c9d11
 
 ## Enums
 
-Os **requests** usam enums numéricos. Os **responses** usam nomes em PascalCase para `type`,
-`validation` e `status`.
+O gateway usa **strings** nos requests; o domínio responde com **strings em PascalCase**. Os
+modelos do UI continuam com enums numéricos e são convertidos nos `data-access services`.
 
 ### `LinkType` (request)
 
-| Valor | Nome       |
-| ----- | ---------- |
-| `0`   | `Problem`  |
-| `1`   | `Solution` |
-| `2`   | `Version`  |
+| Valor no UI | Valor enviado |
+| ----------- | ------------- |
+| `0`         | `"problem"`   |
+| `1`         | `"solution"`  |
+| `2`         | `"version"`   |
 
 ### `LinkValidation` (request)
 
-| Valor | Nome        |
-| ----- | ----------- |
-| `0`   | `NotTested` |
-| `1`   | `Validated` |
-| `2`   | `Refuted`   |
+| Valor no UI | Valor enviado  |
+| ----------- | -------------- |
+| `0`         | `"not_tested"` |
+| `1`         | `"validated"`  |
+| `2`         | `"refuted"`    |
 
 ### `LinkStatus` (response, string)
 
@@ -68,17 +73,17 @@ Os **requests** usam enums numéricos. Os **responses** usam nomes em PascalCase
 
 ### `TeamMemberRole` (request)
 
-| Valor | Nome           | Papel na interface |
-| ----- | -------------- | ------------------ |
-| `0`   | `Admin`        | Administrador      |
-| `1`   | `Owner`        | Dono               |
-| `2`   | `Collaborator` | Colaborador        |
-| `3`   | `Evaluator`    | Avaliador          |
+| Valor no UI | Valor enviado  |
+| ----------- | -------------- |
+| `0`         | `"Admin"`      |
+| `1`         | `"Owner"`      |
+| `2`         | `"Collaborator"` |
+| `3`         | `"Evaluator"`  |
 
-:::warning Assimetria proposital
-Os enums de request são numéricos, mas `LinkResult.type`, `LinkResult.validation` e
-`LinkResult.status` chegam como **strings** (`"Problem"`, `"Validated"`, `"Open"`). O mock e os
-stores já normalizam isso; qualquer backend novo precisa manter o mesmo contrato.
+:::note Adapters
+`IdeaApi`, `TeamApi`, `FeedbackApi` e `HypothesisApi` fazem a conversão. A resposta também é
+normalizada: `type`, `status` e `validation` aceitam PascalCase ou snake_case; `role` aceita
+string ou número. Componentes, stores e modelos não foram alterados.
 :::
 
 ## Pessoas — RF01
@@ -132,13 +137,10 @@ interface CreateUserRequest {
 
 ## Equipes — RF02
 
-### `GET /api/team`
+### `GET /api/team` — não disponível no gateway
 
-| Query      | Tipo     | Descrição                         |
-| ---------- | -------- | --------------------------------- |
-| `userCode` | `string` | equipes das quais a pessoa faz parte |
-
-**200** → `TeamResult[]`
+O gateway só expõe `GET /api/team/{code}`. Fora do modo Demo, `TeamApi.findByUser()` reconstrói a
+lista a partir de `RecentStore` + `GET /api/team/{code}`.
 
 ### `GET /api/team/{code}`
 
@@ -150,8 +152,8 @@ interface CreateUserRequest {
 {
   "name": "Branchstorm",
   "members": [
-    { "userCode": "user-pedro", "role": 1 },
-    { "userCode": "user-ana", "role": 3 }
+    { "userCode": "user-pedro", "role": "Owner" },
+    { "userCode": "user-ana", "role": "Evaluator" }
   ]
 }
 ```
@@ -166,8 +168,8 @@ Atualiza nome e membros. O payload é o mesmo de criação.
 {
   "name": "Branchstorm Labs",
   "members": [
-    { "userCode": "user-pedro", "role": 1 },
-    { "userCode": "user-thales", "role": 2 }
+    { "userCode": "user-pedro", "role": "Owner" },
+    { "userCode": "user-thales", "role": "Collaborator" }
   ]
 }
 ```
@@ -197,15 +199,10 @@ interface CreateTeamRequest {
 
 ## Ideias — RF03 a RF06
 
-### `GET /api/idea`
+### `GET /api/idea` — não disponível no gateway
 
-Lista as raízes de árvore, opcionalmente filtradas por equipe.
-
-| Query      | Tipo     | Descrição          |
-| ---------- | -------- | ------------------ |
-| `teamCode` | `string` | raízes de uma equipe |
-
-**200** → `LinkResult[]`
+O gateway não lista raízes. Fora do modo Demo, `IdeaApi.findRoots()` usa `RecentStore.ideas()`
+filtradas por `teamCode` e busca cada uma com `GET /api/idea/{code}`.
 
 ### `GET /api/idea/{code}`
 
@@ -224,7 +221,7 @@ Cria um problema raiz (`fatherCode: null`) ou um filho.
 ```json
 {
   "fatherCode": null,
-  "type": 0,
+  "type": "problem",
   "title": "Reduzir o desperdício no refeitório",
   "description": "Estudantes deixam comida no prato...",
   "autorCode": "user-pedro",
@@ -235,41 +232,36 @@ Cria um problema raiz (`fatherCode: null`) ou um filho.
 
 Regras de tipo:
 
-| Pai                | Tipo do filho |
-| ------------------ | ------------- |
-| —                  | `Problem (0)` |
-| `Problem`          | `Solution (1)`|
-| `Solution`/`Version` | `Version (2)` |
+| Pai                  | Tipo do filho   |
+| -------------------- | --------------- |
+| —                    | `"problem"`     |
+| `Problem`            | `"solution"`    |
+| `Solution`/`Version` | `"version"`     |
 
 **201** → `LinkResult`
 
 ### `PUT /api/idea/select/{code}`
 
-Seleciona o nó e descarta os irmãos.
+Seleciona o nó e descarta os irmãos. O DTO do gateway exige `validation` (o serviço de Ideias
+usa apenas `reason`).
 
 ```json
-{ "reason": "Menor custo de implantação." }
+{ "validation": "not_tested", "reason": "Menor custo de implantação." }
 ```
 
 **200** → `LinkResult`
 
-### `PUT /api/idea/final/{code}`
+### `PUT /api/idea/final/{code}` — não disponível no gateway
 
-Marca um nó **já selecionado** como solução final.
-
-```json
-{ "reason": "Hipótese validada e feedback positivo." }
-```
-
-**200** → `LinkResult` · **409** se o nó não estiver `Selected`
+Fora do modo Demo, o botão **Marcar como final** fica oculto e nenhuma requisição é enviada.
 
 ### `PUT /api/idea/validation/{code}`
 
-Atualiza a validação do nó. Usado pela integração de Hipóteses (RF09) e pelo fallback manual.
+Atualiza a validação do nó. Usado pela integração de Hipóteses (RF09).
 
 ```json
 {
-  "validation": 1,
+  "validation": "validated",
   "reason": "Hipótese validada no teste com 40 estudantes."
 }
 ```
@@ -323,11 +315,11 @@ interface LinkHistoryResult {
 ### `PUT /api/hypothesis/result/{code}`
 
 ```json
-{
-  "result": "Validated",
-  "reason": "72% das reservas concluídas no prazo."
-}
+{ "result": "Validated" }
 ```
+
+O `reason` existe no formulário do UI, mas `HypothesisResultDto` aceita somente `result`; o
+`HypothesisApi` remove o campo antes de enviar.
 
 **200** → `HypothesisResult`
 
@@ -372,7 +364,7 @@ Só é aceito quando o nó está com status `Open`.
 {
   "linkCode": "link-reserva-1dia",
   "autorCode": "user-ana",
-  "test": "O fluxo é simples, mas o lembrete precisa ser mais visível.",
+  "text": "O fluxo é simples, mas o lembrete precisa ser mais visível.",
   "rating": 4
 }
 ```
@@ -382,6 +374,7 @@ Só é aceito quando o nó está com status `Open`.
 ### Modelos
 
 ```ts
+// Modelo do UI (`test`); no gateway o campo é `text`.
 interface FeedbackResult {
   readonly code: string;
   readonly linkCode: string;
@@ -401,7 +394,8 @@ interface CreateFeedbackRequest {
 
 ## Erros
 
-O backend devolve `ProblemDetails`:
+O contrato alvo é `ProblemDetails`, mas o gateway atual ainda devolve `404` vazio e `BadRequest()`
+sem corpo em alguns casos. A interface mostra mensagens genéricas nessas situações.
 
 ```json
 {
@@ -436,39 +430,40 @@ type ApiErrorKind =
 
 ## Tabela-resumo
 
-| Método | Rota                            | Requisito |
-| ------ | ------------------------------- | --------- |
-| GET    | `/api/user`                     | RF01      |
-| GET    | `/api/user/{code}`              | RF01      |
-| POST   | `/api/user`                     | RF01      |
-| GET    | `/api/team`                     | RF02      |
-| GET    | `/api/team/{code}`              | RF02      |
-| POST   | `/api/team`                     | RF02      |
-| PATCH  | `/api/team/{code}`              | RF02      |
-| GET    | `/api/idea`                     | RF03, RF06 |
-| GET    | `/api/idea/{code}`              | RF06      |
-| GET    | `/api/idea/tree/{code}`         | RF06      |
-| POST   | `/api/idea`                     | RF03, RF04 |
-| PUT    | `/api/idea/select/{code}`       | RF05      |
-| PUT    | `/api/idea/final/{code}`        | RF05      |
-| PUT    | `/api/idea/validation/{code}`   | RF09      |
-| GET    | `/api/hypothesis`               | RF07      |
-| POST   | `/api/hypothesis`               | RF07      |
-| PUT    | `/api/hypothesis/result/{code}` | RF08, RF09 |
-| GET    | `/api/feedbacks`                | RF11      |
-| POST   | `/api/feedbacks`                | RF10      |
+| Método | Rota                            | Requisito | Gateway |
+| ------ | ------------------------------- | --------- | ------- |
+| GET    | `/api/user`                     | RF01      | sim     |
+| GET    | `/api/user/{code}`              | RF01      | sim     |
+| POST   | `/api/user`                     | RF01      | sim     |
+| GET    | `/api/team`                     | RF02      | não     |
+| GET    | `/api/team/{code}`              | RF02      | sim     |
+| POST   | `/api/team`                     | RF02      | sim     |
+| PATCH  | `/api/team/{code}`              | RF02      | sim     |
+| GET    | `/api/idea`                     | RF03, RF06 | não   |
+| GET    | `/api/idea/{code}`              | RF06      | sim     |
+| GET    | `/api/idea/tree/{code}`         | RF06      | sim     |
+| POST   | `/api/idea`                     | RF03, RF04 | sim   |
+| PUT    | `/api/idea/select/{code}`       | RF05      | sim     |
+| PUT    | `/api/idea/final/{code}`        | RF05      | não     |
+| PUT    | `/api/idea/validation/{code}`   | RF09      | sim     |
+| GET    | `/api/hypothesis`               | RF07      | sim     |
+| POST   | `/api/hypothesis`               | RF07      | sim     |
+| PUT    | `/api/hypothesis/result/{code}` | RF08, RF09 | sim   |
+| GET    | `/api/feedbacks`                | RF11      | sim     |
+| POST   | `/api/feedbacks`                | RF10      | sim     |
 
 ## Notas de compatibilidade
 
-- **Enums assimétricos.** Requests numéricos, responses em string. Não envie `"Problem"` no
-  `type` do `POST /api/idea`; envie `0`.
+- **Enums.** Requests em snake_case (`"problem"`, `"not_tested"`) ou string de papel
+  (`"Owner"`); responses em PascalCase. Os `data-access services` adaptam os modelos do UI.
 - **`LinkResult.history`** vem embutido no nó. O frontend não faz uma chamada separada para o
   histórico.
-- **`LinkResult.type`** usa PascalCase (`"Problem"`), enquanto `LinkType` no request é numérico.
+- **`GET /api/idea/tree/{code}`** devolve `404` quando a árvore está vazia; `IdeaApi.findTree()`
+  converte para `[]`.
 - **Equipes** são atualizadas com `PATCH`, não `PUT`.
-- **Rotas de ação** usam o verbo antes do código: `/select/{code}`, `/validation/{code}`,
-  `/final/{code}` e `/result/{code}`.
-- **Listagem de ideias por equipe** usa `GET /api/idea?teamCode=...`; o backend ainda precisa
-  implementar esse filtro.
-- **Marcar como final** ainda não existe no `IdeaServiceApi` atual; o frontend e o mock já seguem o
-  contrato acima.
+- **Rotas de ação** usam o verbo antes do código: `/select/{code}`, `/validation/{code}` e
+  `/result/{code}`.
+- **Listagem de times/ideias** fora da Demo vem de `RecentStore`, usando apenas `GET` por código.
+- **Marcar como final** só aparece na Demo, até o gateway expor a rota.
+- **Hipóteses e Feedback** ainda dependem da implementação dos respectivos microsserviços; na Demo
+  os mocks continuam completos.

@@ -6,7 +6,6 @@ import { FieldComponent } from '@shared/ui/field/field.component';
 import { BannerComponent } from '@shared/ui/banner/banner.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { SpinnerComponent } from '@shared/ui/spinner/spinner.component';
-import { IconComponent } from '@shared/ui/icon/icon.component';
 import { SessionStore } from '@core/auth/session.store';
 import { anyMockEnabled } from '@core/mock/mock-mode';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -23,7 +22,6 @@ import { environment } from '@env/environment';
     BannerComponent,
     EmptyStateComponent,
     SpinnerComponent,
-    IconComponent,
     TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,13 +42,23 @@ export class LoginPage {
   protected readonly error = this.users.error;
   protected readonly usersList = this.users.users;
   protected readonly selectedCode = signal<string | null>(null);
+  protected readonly userQuery = signal('');
   protected readonly showCreate = signal(false);
   protected readonly creating = signal(false);
   protected readonly createError = signal<string | null>(null);
+  protected readonly comboboxOpen = signal(false);
 
   protected readonly selectedUser = computed(() => {
     const code = this.selectedCode();
     return this.usersList().find((user) => user.code === code) ?? null;
+  });
+
+  protected readonly filteredUsers = computed(() => {
+    const query = this.userQuery().trim().toLowerCase();
+    if (!query) return this.usersList();
+    return this.usersList().filter((user) =>
+      `${user.name} ${user.email}`.toLowerCase().includes(query),
+    );
   });
 
   protected readonly createForm = this.formBuilder.nonNullable.group({
@@ -74,8 +82,22 @@ export class LoginPage {
     }
   }
 
+  protected setUserQuery(value: string): void {
+    this.userQuery.set(value);
+    this.comboboxOpen.set(true);
+  }
+
+  protected toggleCombobox(): void {
+    this.comboboxOpen.update((open) => !open);
+  }
+
+  protected closeCombobox(): void {
+    this.comboboxOpen.set(false);
+  }
+
   protected selectUser(code: string): void {
     this.selectedCode.set(code);
+    this.comboboxOpen.set(false);
   }
 
   protected toggleCreate(): void {

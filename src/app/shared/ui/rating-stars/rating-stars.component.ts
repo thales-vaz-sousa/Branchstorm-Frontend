@@ -28,7 +28,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       }
 
       .star--filled {
-        color: var(--teal);
+        color: var(--accent);
       }
 
       .stars__value {

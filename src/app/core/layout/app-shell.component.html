@@ -25,6 +25,33 @@
         </nav>
 
         <div class="shell__actions">
+          <!-- Seletor provisório de ambiente: Demo / API local / API produção. -->
+          <button
+            class="shell__user shell__lang"
+            type="button"
+            [cdkMenuTriggerFor]="envMenu"
+            [attr.aria-label]="'shell.environment' | translate"
+            aria-haspopup="menu">
+            <app-icon name="sliders" [size]="17" />
+          </button>
+          <ng-template #envMenu>
+            <div class="bs-menu" cdkMenu>
+              <div class="bs-menu__label">{{ 'env.title' | translate }}</div>
+              @for (option of runtimeEnv.options; track option.id) {
+                <button
+                  class="bs-menu__item"
+                  type="button"
+                  cdkMenuItem
+                  [attr.aria-checked]="runtimeEnv.selected() === option.id"
+                  (click)="setEnvironment(option.id)">
+                  {{ option.labelKey | translate }}
+                  @if (runtimeEnv.selected() === option.id) {
+                    <app-icon name="check" [size]="14" />
+                  }
+                </button>
+              }
+            </div>
+          </ng-template>
           <button
             class="shell__user shell__lang"
             type="button"
@@ -60,17 +87,24 @@
             </div>
           </ng-template>
           <button
-            class="shell__user"
+            class="shell__user shell__user-desktop"
             type="button"
             [cdkMenuTriggerFor]="userMenu"
             [attr.aria-label]="'shell.userMenu' | translate">
             <span class="avatar">{{ session.initials() }}</span>
             <app-icon name="chevron" [rotate]="90" [size]="14" />
           </button>
+          <button
+            class="shell__user shell__user-mobile"
+            type="button"
+            (click)="openUser()"
+            [attr.aria-label]="'shell.userMenu' | translate">
+            <span class="avatar">{{ session.initials() }}</span>
+          </button>
         </div>
       </div>
 
-      @if (demoMode) {
+      @if (demoMode()) {
         <p class="shell__demo-strip" role="status">{{ 'shell.demo' | translate }}</p>
       }
 

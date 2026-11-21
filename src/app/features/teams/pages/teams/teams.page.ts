@@ -3,7 +3,6 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ButtonDirective } from '@shared/ui/button/button.directive';
 import { BannerComponent } from '@shared/ui/banner/banner.component';
-import { CardComponent } from '@shared/ui/card/card.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { IconComponent } from '@shared/ui/icon/icon.component';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
@@ -24,7 +23,6 @@ import type { CreateTeamRequest } from '@shared/models/team.model';
     RouterLink,
     ButtonDirective,
     BannerComponent,
-    CardComponent,
     EmptyStateComponent,
     IconComponent,
     PageHeaderComponent,

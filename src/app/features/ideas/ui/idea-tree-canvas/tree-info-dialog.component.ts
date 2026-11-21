@@ -99,9 +99,9 @@ export interface TreeInfoDialogData {
       .tree-info__eyebrow {
         font-size: 10px;
         font-weight: 500;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--tink);
+      
+        text-transform: none;
+        color: var(--muted);
       }
 
       .tree-info__list {

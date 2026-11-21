@@ -30,7 +30,7 @@ import { IconComponent, type IconName } from '../icon/icon.component';
         gap: var(--space-2);
         padding: var(--space-10) var(--space-6);
         border: 1px dashed var(--line);
-        border-radius: var(--radius-card);
+        border-radius: var(--radius-surface);
         text-align: center;
       }
 

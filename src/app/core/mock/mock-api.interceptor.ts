@@ -441,7 +441,9 @@ function handleFeedback(
   }
 
   if (request.method === 'POST') {
-    const body = request.body as CreateFeedbackRequest;
+    // O UI envia `text` (contrato do gateway); testes antigos ainda usam `test`.
+    const body = request.body as CreateFeedbackRequest & { text?: string };
+    const text = body.text ?? body.test;
     const link = database.links.find((item) => item.code === body.linkCode);
 
     if (!link) {
@@ -452,7 +454,7 @@ function handleFeedback(
       return fail(409, t('mock.feedbackDenied'), t('mock.feedbackDeniedDetail'));
     }
 
-    if (!body.test?.trim() || body.rating < 1 || body.rating > 5) {
+    if (!text?.trim() || body.rating < 1 || body.rating > 5) {
       return fail(400, t('mock.invalid'), t('mock.invalidFeedback'));
     }
 
@@ -460,7 +462,7 @@ function handleFeedback(
       code: crypto.randomUUID(),
       linkCode: body.linkCode,
       autorCode: body.autorCode,
-      test: body.test.trim(),
+      test: text.trim(),
       rating: body.rating,
       creationDate: new Date().toISOString(),
     };

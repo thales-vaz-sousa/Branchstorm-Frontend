@@ -7,9 +7,6 @@
       <p class="hero__lead" [innerHTML]="'about.heroLead' | translate"></p>
       <p class="hero__text">{{ 'about.heroText' | translate }}</p>
     </div>
-    <div class="hero__visual" aria-hidden="true">
-      <img src="brand/icon-color.png" alt="" width="220" height="220" />
-    </div>
   </section>
 
   <!-- 2. Como funciona -->
@@ -59,7 +56,7 @@
           <path d="M430 180 H495 V270 H560" class="tree-demo__line tree-demo__line--muted" />
 
           <g transform="translate(20,140)">
-            <rect width="130" height="80" rx="12" class="node node--problem" />
+            <rect width="130" height="80" rx="4" class="node node--problem" />
             <text x="65" y="36" text-anchor="middle" class="node__label">
               {{ 'about.how.tree.problem' | translate }}
             </text>
@@ -68,7 +65,7 @@
             </text>
           </g>
           <g transform="translate(300,30)">
-            <rect width="130" height="80" rx="12" class="node node--selected" />
+            <rect width="130" height="80" rx="4" class="node node--selected" />
             <text x="65" y="36" text-anchor="middle" class="node__label">
               {{ 'about.how.tree.solA' | translate }}
             </text>
@@ -77,7 +74,7 @@
             </text>
           </g>
           <g transform="translate(300,140)">
-            <rect width="130" height="80" rx="12" class="node" />
+            <rect width="130" height="80" rx="4" class="node" />
             <text x="65" y="36" text-anchor="middle" class="node__label">
               {{ 'about.how.tree.solB' | translate }}
             </text>
@@ -86,7 +83,7 @@
             </text>
           </g>
           <g transform="translate(300,250)">
-            <rect width="130" height="80" rx="12" class="node node--muted" />
+            <rect width="130" height="80" rx="4" class="node node--muted" />
             <text x="65" y="36" text-anchor="middle" class="node__label">
               {{ 'about.how.tree.solC' | translate }}
             </text>
@@ -95,7 +92,7 @@
             </text>
           </g>
           <g transform="translate(560,10)">
-            <rect width="160" height="80" rx="12" class="node node--final" />
+            <rect width="160" height="80" rx="4" class="node node--final" />
             <text x="80" y="36" text-anchor="middle" class="node__label">
               {{ 'about.how.tree.final' | translate }}
             </text>
@@ -104,7 +101,7 @@
             </text>
           </g>
           <g transform="translate(560,110)">
-            <rect width="160" height="80" rx="12" class="node node--muted" />
+            <rect width="160" height="80" rx="4" class="node node--muted" />
             <text x="80" y="36" text-anchor="middle" class="node__label">
               {{ 'about.how.tree.prev' | translate }}
             </text>
@@ -113,7 +110,7 @@
             </text>
           </g>
           <g transform="translate(560,230)">
-            <rect width="160" height="80" rx="12" class="node node--muted" />
+            <rect width="160" height="80" rx="4" class="node node--muted" />
             <text x="80" y="36" text-anchor="middle" class="node__label">
               {{ 'about.how.tree.other' | translate }}
             </text>
@@ -125,63 +122,6 @@
       </div>
       <figcaption id="tree-demo-caption">{{ 'about.how.tree.caption' | translate }}</figcaption>
     </figure>
-  </section>
-
-  <!-- 3. Diferenciais -->
-  <section class="section" aria-labelledby="diff-title">
-    <header class="section__head">
-      <h2 id="diff-title">{{ 'about.diff.title' | translate }}</h2>
-    </header>
-
-    <div class="cards">
-      <article class="card">
-        <div class="card__head">
-          <div class="card__icon" aria-hidden="true"><app-icon name="tree" [size]="22" /></div>
-          <h3>{{ 'about.diff.branching.title' | translate }}</h3>
-        </div>
-        <p>{{ 'about.diff.branching.desc' | translate }}</p>
-      </article>
-
-      <article class="card">
-        <div class="card__head">
-          <div class="card__icon" aria-hidden="true"><app-icon name="history" [size]="22" /></div>
-          <h3>{{ 'about.diff.history.title' | translate }}</h3>
-        </div>
-        <p>{{ 'about.diff.history.desc' | translate }}</p>
-      </article>
-
-      <article class="card">
-        <div class="card__head">
-          <div class="card__icon" aria-hidden="true"><app-icon name="flask" [size]="22" /></div>
-          <h3>{{ 'about.diff.validation.title' | translate }}</h3>
-        </div>
-        <p>{{ 'about.diff.validation.desc' | translate }}</p>
-      </article>
-
-      <article class="card">
-        <div class="card__head">
-          <div class="card__icon" aria-hidden="true"><app-icon name="message" [size]="22" /></div>
-          <h3>{{ 'about.diff.collab.title' | translate }}</h3>
-        </div>
-        <p>{{ 'about.diff.collab.desc' | translate }}</p>
-      </article>
-    </div>
-  </section>
-
-  <!-- Onde utilizar -->
-  <section class="section" aria-labelledby="use-title">
-    <header class="section__head">
-      <h2 id="use-title">{{ 'about.use.title' | translate }}</h2>
-      <p>{{ 'about.use.intro' | translate }}</p>
-    </header>
-
-    <ul class="use-list">
-      <li>{{ 'about.use.1' | translate }}</li>
-      <li>{{ 'about.use.2' | translate }}</li>
-      <li>{{ 'about.use.3' | translate }}</li>
-      <li>{{ 'about.use.4' | translate }}</li>
-      <li>{{ 'about.use.5' | translate }}</li>
-    </ul>
   </section>
 
   <!-- 4. Origem -->

@@ -40,27 +40,24 @@
     </button>
   </app-empty-state>
 } @else {
-  <ul class="teams-grid">
+  <div class="teams-list" role="table" [attr.aria-label]="'teams.title' | translate">
+    <div class="teams-list__head" role="row">
+      <span role="columnheader">{{ 'teams.title' | translate }}</span>
+      <span role="columnheader">{{ 'detail.members' | translate }}</span>
+      <span role="columnheader">{{ 'teams.updated' | translate }}</span>
+      <span aria-hidden="true"></span>
+    </div>
     @for (team of teams(); track team.code) {
-      <li>
-        <a class="team-link" [routerLink]="['/equipes', team.code]">
-          <app-card padding="md" [interactive]="true">
-            <div class="team-card">
-              <header class="team-card__head">
-                <div class="team-card__title">
-                  <strong>{{ team.name }}</strong>
-                  <span class="team-card__meta">{{
-                    'teams.members' | translate: { count: team.members.length }
-                  }}</span>
-                </div>
-                <app-icon name="arrow" [size]="16" class="team-card__arrow" />
-              </header>
-            </div>
-          </app-card>
-        </a>
-      </li>
+      <a class="team-row" role="row" [routerLink]="['/equipes', team.code]">
+        <strong role="cell">{{ team.name }}</strong>
+        <span class="team-row__members" role="cell">
+          {{ 'teams.members' | translate: { count: team.members.length } }}
+        </span>
+        <span class="team-row__date" role="cell">—</span>
+        <app-icon name="arrow" [size]="16" class="team-row__arrow" />
+      </a>
     }
-  </ul>
+  </div>
 
   @if (recentTeams().length > 0) {
     <section class="recent">

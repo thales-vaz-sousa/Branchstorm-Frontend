@@ -26,9 +26,11 @@ import { SessionStore } from '@core/auth/session.store';
 import { LoadingStore } from '@core/ui/loading.store';
 import { ThemeService, type ThemePreference } from '@core/ui/theme.service';
 import { anyMockEnabled } from '@core/mock/mock-mode';
+import { runtimeEnv, type RuntimeEnvId } from '@core/env/runtime-env';
 import { environment } from '@env/environment';
 import { DialogService } from '@shared/ui/dialog/dialog.service';
 import { LanguageDialogComponent } from './language-dialog.component';
+import { UserDialogComponent } from './user-dialog.component';
 
 @Component({
   selector: 'app-shell',
@@ -56,7 +58,8 @@ export class AppShellComponent {
   protected readonly loading = inject(LoadingStore);
   private readonly dialogs = inject(DialogService);
   protected readonly environment = environment;
-  protected readonly demoMode = anyMockEnabled() && !environment.production;
+  protected readonly runtimeEnv = runtimeEnv;
+  protected readonly demoMode = computed(() => runtimeEnv.useMocks() && anyMockEnabled());
   protected readonly isTreeRoute = signal(this.router.url.includes('/ideias/'));
   private readonly titleKey = signal<string | null>(null);
 
@@ -108,8 +111,26 @@ export class AppShellComponent {
     this.i18n.setLang(code);
   }
 
+  protected setEnvironment(id: RuntimeEnvId): void {
+    runtimeEnv.select(id);
+  }
+
   /** Idioma como sessão no mobile (≤640px), no padrão das demais sessões;
       o menu popup (cdkMenu) continua no desktop — troca só via CSS. */
+  protected openUser(): void {
+    if (typeof window !== 'undefined' && window.innerWidth > 640) {
+      return;
+    }
+
+    this.dialogs.open(UserDialogComponent, {
+      panelClass: ['bs-dialog-panel', 'bs-dialog-full'],
+    }).closed.subscribe((result) => {
+      if (result && typeof result === 'object' && 'logout' in result) {
+        this.logout();
+      }
+    });
+  }
+
   protected openLanguage(): void {
     this.dialogs.open(LanguageDialogComponent, {
       panelClass: ['bs-dialog-panel', 'bs-dialog-full'],

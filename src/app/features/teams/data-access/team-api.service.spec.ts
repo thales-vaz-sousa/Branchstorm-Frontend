@@ -1,0 +1,80 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { RecentStore } from '@core/storage/recent.store';
+import { TeamMemberRole } from '@shared/models/team.model';
+import type { TeamResult } from '@shared/models/team.model';
+import { fromApiRole, TeamApi, toApiRole } from './team-api.service';
+
+const ENV_KEY = 'bs.env';
+
+function team(role: string | number = 'Owner'): Record<string, unknown> {
+  return {
+    code: 'team-a',
+    name: 'Time A',
+    members: [{ teamCode: 'team-a', userCode: 'user-a', role }],
+  };
+}
+
+describe('TeamApi (contrato do gateway)', () => {
+  let api: TeamApi;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.setItem(ENV_KEY, 'demo');
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(TeamApi);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(ENV_KEY);
+    http.verify();
+  });
+
+  it('conversores de papel cobrem os dois sentidos', () => {
+    expect(toApiRole(TeamMemberRole.Owner)).toBe('Owner');
+    expect(fromApiRole('Collaborator')).toBe(TeamMemberRole.Collaborator);
+    expect(fromApiRole(2)).toBe(TeamMemberRole.Collaborator);
+    expect(fromApiRole('desconhecido')).toBe(TeamMemberRole.Collaborator);
+  });
+
+  it('envia role como string e converte a resposta', async () => {
+    const promise = firstValueFrom(
+      api.updateMembers('team-a', {
+        name: 'Time A',
+        members: [{ userCode: 'user-a', role: TeamMemberRole.Owner }],
+      }),
+    );
+
+    const request = http.expectOne((req) => req.url.endsWith('/api/team/team-a'));
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body.members[0].role).toBe('Owner');
+    request.flush(team());
+
+    const result = await promise;
+    expect(result.members[0]?.role).toBe(TeamMemberRole.Owner);
+  });
+
+  it('usa recentes em vez de GET /api/team fora da Demo', async () => {
+    localStorage.setItem(ENV_KEY, 'local');
+    const recent = TestBed.inject(RecentStore);
+    recent.addTeam({ code: 'team-a', name: 'Time A', members: [] } as TeamResult);
+
+    const promise = firstValueFrom(api.findByUser('user-a'));
+
+    const request = http.expectOne((req) => req.url.endsWith('/api/team/team-a'));
+    request.flush(team(1));
+
+    const teams = await promise;
+    expect(teams).toHaveLength(1);
+    expect(teams[0]?.members[0]?.role).toBe(TeamMemberRole.Owner);
+    http.expectNone((req) => req.url.endsWith('/api/team'));
+  });
+});

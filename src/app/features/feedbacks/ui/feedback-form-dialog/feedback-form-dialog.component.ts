@@ -120,15 +120,15 @@ export interface FeedbackFormDialogData {
       }
 
       .rating__star:hover {
-        color: var(--teal);
+        color: var(--accent);
       }
 
       .rating__star--active {
-        color: var(--teal);
+        color: var(--accent);
       }
 
       .rating__star:focus-visible {
-        outline: 2px solid var(--teal);
+        outline: 2px solid var(--accent);
         outline-offset: 2px;
         border-radius: var(--radius-control);
       }

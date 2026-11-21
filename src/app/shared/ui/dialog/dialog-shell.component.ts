@@ -54,7 +54,7 @@ import { IconComponent } from '../icon/icon.component';
         width: 100%;
         max-height: min(86vh, 760px);
         max-height: min(86dvh, 760px);
-        background: var(--card);
+        background: var(--surface);
         border: 1px solid var(--line);
         border-radius: 12px;
         box-shadow: var(--dialog-shadow);

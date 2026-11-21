@@ -90,8 +90,8 @@ import { TeamMemberRole } from '@shared/models/team.model';
         width: 34px;
         height: 34px;
         border-radius: 50%;
-        background: var(--soft);
-        color: var(--tink);
+        background: var(--surface-2);
+        color: var(--muted);
         font-size: var(--text-xs);
         font-weight: 700;
       }

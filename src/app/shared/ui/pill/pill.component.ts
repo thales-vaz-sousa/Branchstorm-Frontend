@@ -22,12 +22,10 @@ export type PillTone = 'open' | 'selected' | 'discarded' | 'final' | 'neutral' |
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        height: 22px;
-        padding: 0 10px;
+        height: 20px;
+        padding: 0 8px;
         border: 1px solid transparent;
-        /* Badges como "chips" retangulares (menos arredondados), na família
-           dos cards do canvas. */
-        border-radius: var(--radius-control);
+        border-radius: var(--radius-badge);
         font-family: var(--font-sans);
         font-size: var(--text-xs);
         font-weight: 500;
@@ -36,13 +34,13 @@ export type PillTone = 'open' | 'selected' | 'discarded' | 'final' | 'neutral' |
       }
 
       :host(.pill--open) {
-        border-color: var(--teal);
-        color: var(--teal);
+        border-color: var(--accent);
+        color: var(--accent);
       }
 
       :host(.pill--selected) {
-        background: var(--soft);
-        color: var(--tink);
+        background: var(--surface-2);
+        color: var(--muted);
       }
 
       :host(.pill--discarded) {
@@ -54,8 +52,8 @@ export type PillTone = 'open' | 'selected' | 'discarded' | 'final' | 'neutral' |
       }
 
       :host(.pill--final) {
-        background: var(--action-bg);
-        color: var(--on-solid);
+        background: var(--accent-fill);
+        color: var(--on-accent);
       }
 
       :host(.pill--neutral) {
@@ -64,8 +62,8 @@ export type PillTone = 'open' | 'selected' | 'discarded' | 'final' | 'neutral' |
       }
 
       :host(.pill--soft) {
-        background: var(--soft);
-        color: var(--tink);
+        background: var(--surface-2);
+        color: var(--muted);
       }
 
       :host(.pill--danger) {

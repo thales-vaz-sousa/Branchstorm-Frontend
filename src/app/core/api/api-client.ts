@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { environment } from '@env/environment';
+import { runtimeEnv } from '@core/env/runtime-env';
 
 export type QueryValue = string | number | boolean | null | undefined;
 export type QueryParams = Readonly<Record<string, QueryValue | readonly string[]>>;
@@ -9,7 +9,6 @@ export type QueryParams = Readonly<Record<string, QueryValue | readonly string[]
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = environment.apiUrl;
 
   get<T>(path: string, params?: QueryParams): Observable<T> {
     return this.http.get<T>(this.url(path), { params: this.toParams(params) });
@@ -32,7 +31,7 @@ export class ApiClient {
   }
 
   private url(path: string): string {
-    return `${this.baseUrl}${path}`;
+    return `${runtimeEnv.apiUrl()}${path}`;
   }
 
   private toParams(params?: QueryParams): HttpParams {

@@ -1,10 +1,10 @@
-﻿:host {
+:host {
   display: block;
 }
 
 .about {
   width: 100%;
-  max-width: 960px;
+  max-width: var(--about-width);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -15,7 +15,7 @@
 /* 1. Hero ---------------------------------------------------------------- */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+  grid-template-columns: 1fr;
   align-items: center;
   gap: var(--space-8);
   padding: var(--space-6) 0 var(--space-4);
@@ -31,15 +31,15 @@
   margin: 0;
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--tink);
+
+  text-transform: none;
+  color: var(--muted);
 }
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  line-height: 1.1;
+  font-size: var(--text-2xl);
+  line-height: 1.2;
   color: var(--ink);
 }
 
@@ -69,7 +69,7 @@
   border-radius: 12px;
 }
 
-/* Seções ----------------------------------------------------------------- */
+/* Se��es ----------------------------------------------------------------- */
 .section {
   display: flex;
   flex-direction: column;
@@ -93,7 +93,7 @@
 .section__note {
   margin: 0;
   color: var(--muted);
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   line-height: 1.6;
   max-width: 72ch;
 }
@@ -123,8 +123,8 @@
 
 .tree-demo__canvas {
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--card);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
   padding: var(--space-4);
   overflow-x: auto;
 }
@@ -153,19 +153,20 @@
 }
 
 .node--problem {
-  fill: var(--soft);
-  stroke: var(--teal);
+  fill: var(--surface-2);
+  stroke: var(--accent);
 }
 
 .node--selected {
-  fill: var(--card);
-  stroke: var(--teal);
+  fill: var(--surface);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 
 .node--final {
-  fill: var(--teal);
-  stroke: var(--teal);
+  fill: var(--surface-2);
+  stroke: var(--accent);
+  stroke-width: 2;
 }
 
 .node--muted {
@@ -183,7 +184,7 @@
 
 .node--final .node__label,
 .node--final .node__sub {
-  fill: var(--on-solid);
+  fill: var(--on-accent);
 }
 
 .node__sub {
@@ -193,12 +194,12 @@
 }
 
 .node__sub--accent {
-  fill: var(--tink);
+  fill: var(--muted);
   font-weight: 500;
 }
 
 .node__sub--on {
-  fill: var(--on-solid);
+  fill: var(--on-accent);
 }
 
 .tree-demo figcaption {
@@ -219,8 +220,8 @@
   gap: var(--space-2);
   padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--card);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
 }
 
 .card__head {
@@ -237,13 +238,13 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: var(--soft);
-  color: var(--tink);
+  background: var(--surface-2);
+  color: var(--muted);
 }
 
 .card h3 {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--ink);
 }
@@ -318,6 +319,7 @@
 @media (max-width: 640px) {
   .about {
     gap: var(--space-8);
+    padding-inline: var(--space-4);
   }
 
   .cards {

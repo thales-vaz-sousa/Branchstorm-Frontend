@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { stratify, tree as d3Tree } from 'd3-hierarchy';
-import { firstValueFrom } from 'rxjs';
 import { IconComponent } from '@shared/ui/icon/icon.component';
 import { StatusBadgeComponent } from '@shared/ui/status-badge/status-badge.component';
 import { ButtonDirective } from '@shared/ui/button/button.directive';
@@ -25,8 +24,6 @@ import { linkTypeLabel } from '@shared/utils/enum.util';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { I18nService } from '@core/i18n/i18n.service';
 import { formatShortDate } from '@shared/utils/date.util';
-import { DialogService } from '@shared/ui/dialog/dialog.service';
-import { TreeInfoDialogComponent, type TreeInfoDialogData } from './tree-info-dialog.component';
 
 export type TreeLayoutMode = 'landscape' | 'portrait';
 
@@ -39,8 +36,8 @@ export interface TreeStatsView {
 }
 
 /** Medidas únicas do card da árvore — fonte única (CSS via --card-*, d3 via nodeSize). */
-const CARD_W = 250;
-const CARD_H = 156;
+const CARD_W = 240;
+const CARD_H = 112;
 const GAP_X = 28;
 const GAP_Y = 80;
 const PADDING = 48;
@@ -117,12 +114,6 @@ export class IdeaTreeCanvasComponent implements AfterViewInit {
   private readonly layoutTrigger = viewChild(CdkMenuTrigger);
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
-  private readonly dialogs = inject(DialogService);
-  /** ≤640px: o ⓘ abre a sessão de infos (diálogo) em vez do card solto. */
-  private readonly compactQuery =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 640px)')
-      : null;
   private panState: {
     readonly startX: number;
     readonly startY: number;
@@ -146,17 +137,12 @@ export class IdeaTreeCanvasComponent implements AfterViewInit {
 
   protected readonly transform = signal({ x: 0, y: 0, k: 1 });
   protected readonly showSettings = signal(false);
-  /** Detalhes da árvore começam fechados por padrão. */
-  protected readonly showDetails = signal(false);
+  protected readonly showLayoutSheet = signal(false);
+  protected readonly showLayoutMenu = signal(false);
   protected readonly showMinimap = signal(false);
-  /** Largura do viewport (cards menores em telas finas — mobile). */
-  protected readonly viewportWidth = signal<number>(
-    typeof window === 'undefined' ? 1024 : window.innerWidth,
-  );
-
-  /** Tamanho do card: 180×148 em telas finas, 250×148 no desktop (largura ×
-      altura que comporta 2 linhas de título + autor + pílula). */
-  protected readonly nodeW = computed(() => (this.viewportWidth() <= 640 ? 180 : CARD_W));
+  protected readonly showLegend = signal(false);
+  /** Medidas fixas dos nós, iguais à versão do D3 e da folha de estilos. */
+  protected readonly nodeW = computed(() => CARD_W);
   protected readonly nodeH = computed(() => CARD_H);
 
   /** Minimapa: pontos dos nós + retângulo do viewport no espaço do layout. */
@@ -343,15 +329,54 @@ export class IdeaTreeCanvasComponent implements AfterViewInit {
 
   protected chooseLayout(mode: TreeLayoutMode): void {
     this.layoutChange.emit(mode);
+    this.showLayoutSheet.set(false);
+    this.showLayoutMenu.set(false);
+  }
+
+  protected toggleLayoutSheet(): void {
+    if (typeof window !== 'undefined' && window.innerWidth <= 640) {
+      this.showLayoutSheet.update((open) => !open);
+      if (this.showLayoutSheet()) {
+        this.showSettings.set(false);
+        this.showLegend.set(false);
+      }
+      return;
+    }
+
+    this.showLayoutMenu.update((open) => !open);
+    this.showLayoutSheet.set(false);
+    this.showLegend.set(false);
+    this.showSettings.set(false);
+  }
+
+  protected closeLayoutSheet(): void {
+    this.showLayoutSheet.set(false);
+    this.showLayoutMenu.set(false);
   }
 
   /** Um popup fecha o outro: nada de menu de layout + settings abertos juntos. */
   protected toggleSettings(): void {
     this.showSettings.set(!this.showSettings());
+    this.showLayoutSheet.set(false);
+    this.showLegend.set(false);
+    this.showLayoutMenu.set(false);
 
     if (this.showSettings()) {
       this.layoutTrigger()?.close();
     }
+  }
+
+  protected toggleLegend(): void {
+    this.showLegend.update((open) => !open);
+    if (this.showLegend()) {
+      this.showSettings.set(false);
+      this.showLayoutSheet.set(false);
+      this.showLayoutMenu.set(false);
+    }
+  }
+
+  protected closeLegend(): void {
+    this.showLegend.set(false);
   }
 
   protected closeSettings(): void {
@@ -398,7 +423,7 @@ export class IdeaTreeCanvasComponent implements AfterViewInit {
   }
 
   private readonly onResize = (): void => {
-    this.viewportWidth.set(window.innerWidth);
+    requestAnimationFrame(() => this.center());
   };
 
   protected typeLabel(node: LinkResult): string {
@@ -450,44 +475,6 @@ export class IdeaTreeCanvasComponent implements AfterViewInit {
 
   protected shortDate(value: string): string {
     return formatShortDate(value);
-  }
-
-  /** ⓘ Detalhes: no mobile abre como sessão (diálogo em cheio), como as demais;
-      no desktop mantém o card flutuante sobre o canvas. */
-  protected toggleDetails(): void {
-    if (this.compactQuery?.matches && this.rootNode()) {
-      void this.openTreeInfo();
-      return;
-    }
-
-    this.showDetails.set(!this.showDetails());
-  }
-
-  private async openTreeInfo(): Promise<void> {
-    const root = this.rootNode();
-
-    if (!root) {
-      return;
-    }
-
-    const ref = this.dialogs.open<boolean, TreeInfoDialogData>(TreeInfoDialogComponent, {
-      data: {
-        root,
-        teamName: this.teamName(),
-        meta: `${this.authorName(root.autorCode)} · ${this.shortDate(root.creationDate)}`,
-        contributors: this.contributors(),
-      },
-      width: '480px',
-      /* Sessão em cheio na horizontal no mobile (≤640px), como as demais
-         sessões; os forms continuam com os 8px de gutter (ver _base.scss). */
-      panelClass: ['bs-dialog-panel', 'bs-dialog-full'],
-    });
-
-    const goTeam = await firstValueFrom(ref.closed);
-
-    if (goTeam) {
-      this.teamRequested.emit();
-    }
   }
 
   protected metaLine(node: LinkResult): string {

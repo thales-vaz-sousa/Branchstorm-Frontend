@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         width: var(--spinner-size, 18px);
         height: var(--spinner-size, 18px);
         border: 2px solid var(--line);
-        border-top-color: var(--teal);
+        border-top-color: var(--accent);
         border-radius: 50%;
         animation: spin 0.8s linear infinite;
       }

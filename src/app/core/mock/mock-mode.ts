@@ -1,4 +1,4 @@
-import { environment } from '@env/environment';
+import { runtimeEnv } from '@core/env/runtime-env';
 
 export type MockService = 'users' | 'teams' | 'ideas' | 'hypotheses' | 'feedback';
 
@@ -20,9 +20,9 @@ export const MOCK_KEYS: Readonly<Record<MockService, string>> = {
 
 export const MOCK_DB_KEY = 'bs.mock.db.v3';
 
-/** Produção sempre usa a API real; as flags só existem em desenvolvimento. */
+/** Mocks só valem no ambiente Demo; as flags por serviço valem dentro dele. */
 export function isMockEnabled(service: MockService): boolean {
-  if (!environment.useMocks) {
+  if (!runtimeEnv.useMocks()) {
     return false;
   }
 

@@ -51,6 +51,7 @@ import type { CreateFeedbackRequest } from '@shared/models/feedback.model';
 import type { LinkResult, LinkValidationName, SelectLinkRequest } from '@shared/models/link.model';
 import { countDiscardedBySelection } from '@shared/utils/tree.util';
 import { I18nService } from '@core/i18n/i18n.service';
+import { runtimeEnv } from '@core/env/runtime-env';
 import { linkTypeLabel } from '@shared/utils/enum.util';
 
 const EMPTY_STATE = { items: [], loading: false, error: null } as const;
@@ -129,8 +130,12 @@ export class NodeDetailPanelComponent {
     const status = this.node()?.status;
     return status !== undefined && status !== 'Selected' && status !== 'Final';
   });
+  // O gateway ainda não tem PUT /api/idea/final/{code}: fora da Demo a ação some.
   protected readonly canFinal = computed(
-    () => this.node()?.status === 'Selected' && this.node()?.type !== 'Problem',
+    () =>
+      runtimeEnv.useMocks() &&
+      this.node()?.status === 'Selected' &&
+      this.node()?.type !== 'Problem',
   );
   protected readonly childLabel = computed(() =>
     this.i18n.t(

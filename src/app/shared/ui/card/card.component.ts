@@ -18,9 +18,9 @@ export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
     `
       :host {
         display: block;
-        background: var(--card);
+        background: var(--surface);
         border: 1px solid var(--line);
-        border-radius: var(--radius-card);
+        border-radius: var(--radius-surface);
       }
 
       :host(.card--sm) {
@@ -43,8 +43,8 @@ export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
       }
 
       :host(.card--link:hover) {
-        border-color: var(--teal);
-        background: var(--soft);
+        border-color: var(--accent);
+        background: var(--surface-2);
       }
     `,
   ],

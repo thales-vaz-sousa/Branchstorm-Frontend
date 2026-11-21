@@ -60,7 +60,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       .page-header__description {
         max-width: 64ch;
         color: var(--muted);
-        font-size: var(--text-base);
+        font-size: var(--text-md);
       }
 
       .page-header__actions {

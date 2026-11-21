@@ -23,6 +23,9 @@ export class HypothesisApi {
     code: string,
     request: RegisterHypothesisResultRequest,
   ): Observable<HypothesisResult> {
-    return this.api.put<HypothesisResult>(`/api/hypothesis/result/${code}`, request);
+    // O DTO do gateway aceita somente `result`; `reason` é só do UI.
+    return this.api.put<HypothesisResult>(`/api/hypothesis/result/${code}`, {
+      result: request.result,
+    });
   }
 }

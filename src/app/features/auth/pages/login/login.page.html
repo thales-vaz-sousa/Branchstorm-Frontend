@@ -1,23 +1,9 @@
-<div class="login">
-  <aside class="login__brand">
-    <p class="login__wordmark">
-      <img src="brand/leaf-green.png" alt="" width="34" height="34" />
+<main class="login">
+  <div class="login__panel">
+    <div class="login__brand">
+      <img src="brand/leaf-green.png" alt="" width="24" height="24" />
       <span>Branchstorm</span>
-    </p>
-    <h1>{{ 'login.brand.h1' | translate }}</h1>
-    <p class="login__lead">
-      {{ 'login.brand.lead' | translate }}
-    </p>
-
-    <ul class="login__list">
-      <li><app-icon name="check" [size]="16" /> {{ 'login.f1' | translate }}</li>
-      <li><app-icon name="check" [size]="16" /> {{ 'login.f2' | translate }}</li>
-      <li><app-icon name="check" [size]="16" /> {{ 'login.f3' | translate }}</li>
-      <li><app-icon name="check" [size]="16" /> {{ 'login.f4' | translate }}</li>
-    </ul>
-  </aside>
-
-  <main class="login__panel">
+    </div>
     @if (demoMode) {
       <div class="login__demo">
         <app-banner tone="demo">{{ 'shell.demo' | translate }}</app-banner>
@@ -54,42 +40,97 @@
           [title]="'login.empty.title' | translate"
           [description]="'login.empty.desc' | translate" />
       } @else {
-        <div class="people" role="radiogroup" [attr.aria-label]="'login.people' | translate">
-          @for (user of usersList(); track user.code) {
-            <label class="person" [class.person--selected]="selectedCode() === user.code">
-              <input
-                class="person__input"
-                type="radio"
-                name="person"
-                [value]="user.code"
-                [checked]="selectedCode() === user.code"
-                (change)="selectUser(user.code)" />
-              <span class="avatar">{{ user.name.charAt(0).toUpperCase() }}</span>
-              <span class="person__copy">
-                <span class="person__name">{{ user.name }}</span>
-                <span class="person__email">{{ user.email }}</span>
-              </span>
-            </label>
-          }
-        </div>
+        @if (usersList().length <= 4) {
+          <div class="people" role="radiogroup" [attr.aria-label]="'login.people' | translate">
+            @for (user of usersList(); track user.code) {
+              <label class="person" [class.person--selected]="selectedCode() === user.code">
+                <input class="person__input" type="radio" name="person" [value]="user.code"
+                  [checked]="selectedCode() === user.code" (change)="selectUser(user.code)" />
+                <span class="avatar">{{ user.name.charAt(0).toUpperCase() }}</span>
+                <span class="person__copy">
+                  <span class="person__name">{{ user.name }}</span>
+                  <span class="person__email">{{ user.email }}</span>
+                </span>
+              </label>
+            }
+          </div>
+        } @else {
+          <div class="combobox">
+            <label class="login__field-label" for="login-user">{{ 'login.people' | translate }}</label>
+            <button
+              id="login-user"
+              type="button"
+              class="combobox__trigger"
+              [attr.aria-expanded]="comboboxOpen()"
+              (click)="toggleCombobox()">
+              @if (selectedUser(); as selected) {
+                <span class="avatar">{{ selected.name.charAt(0).toUpperCase() }}</span>
+                <span class="combobox__selected">
+                  <strong>{{ selected.name }}</strong>
+                  <small>{{ selected.email }}</small>
+                </span>
+              } @else {
+                <span>{{ 'login.people' | translate }}</span>
+              }
+            </button>
+            @if (comboboxOpen()) {
+              <div class="combobox__popover">
+                <input
+                  class="bs-input combobox__search"
+                  type="search"
+                  [value]="userQuery()"
+                  [placeholder]="'login.searchUser' | translate"
+                  (input)="setUserQuery($any($event.target).value)" />
+                <div class="combobox__list" role="listbox">
+                  @for (user of filteredUsers(); track user.code) {
+                    <button
+                      type="button"
+                      class="combobox__option"
+                      [class.combobox__option--selected]="selectedCode() === user.code"
+                      role="option"
+                      [attr.aria-selected]="selectedCode() === user.code"
+                      (click)="selectUser(user.code)">
+                      <span class="avatar">{{ user.name.charAt(0).toUpperCase() }}</span>
+                      <span class="combobox__copy">
+                        <strong>{{ user.name }}</strong>
+                        <small>{{ user.email }}</small>
+                      </span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
       }
 
       <div class="login__actions">
-        <button
-          appButton
-          variant="filled"
-          type="button"
-          [disabled]="!selectedUser() || loading()"
-          (click)="enter()">
-          {{ 'login.enter' | translate }}
-        </button>
-        <button appButton variant="text" type="button" (click)="toggleCreate()">
+        @if (showCreate()) {
+          <button
+            appButton
+            variant="filled"
+            type="submit"
+            form="create-user-form"
+            [loading]="creating()">
+            {{ 'login.create' | translate }}
+          </button>
+        } @else {
+          <button
+            appButton
+            variant="filled"
+            type="button"
+            [disabled]="!selectedUser() || loading()"
+            (click)="enter()">
+            {{ 'login.enter' | translate }}
+          </button>
+        }
+        <button appButton variant="outline" type="button" (click)="toggleCreate()">
           {{ (showCreate() ? 'login.closeCreate' : 'login.openCreate') | translate }}
         </button>
       </div>
 
       @if (showCreate()) {
-        <form class="create" [formGroup]="createForm" (ngSubmit)="createUser()">
+        <form id="create-user-form" class="create" [formGroup]="createForm" (ngSubmit)="createUser()">
           <app-field
             controlId="create-name"
             [label]="'login.nameLabel' | translate"
@@ -129,9 +170,6 @@
             <p class="create__error">{{ createError() }}</p>
           }
 
-          <button appButton variant="outline" type="submit" [loading]="creating()">
-            {{ 'login.create' | translate }}
-          </button>
         </form>
       }
     </div>
@@ -141,5 +179,5 @@
         'nav.docs' | translate
       }}</a>
     </p>
-  </main>
-</div>
+  </div>
+</main>
