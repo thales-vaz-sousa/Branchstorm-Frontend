@@ -25,7 +25,7 @@ export const RUNTIME_ENVIRONMENTS: readonly RuntimeEnvOption[] = [
   {
     id: 'production',
     labelKey: 'env.production',
-    apiUrl: 'https://api.branchstorm.tech',
+    apiUrl: 'https://branchstorm.onrender.com',
     useMocks: false,
   },
 ];
@@ -41,7 +41,8 @@ function readStored(): RuntimeEnvId | null {
   }
 }
 
-const defaultId: RuntimeEnvId = environment.useMocks ? 'demo' : 'production';
+// Produção selecionada por padrão; o Demo (mocks) continua disponível pelo seletor.
+const defaultId: RuntimeEnvId = 'production';
 const _selected = signal<RuntimeEnvId>(readStored() ?? defaultId);
 
 function current(): RuntimeEnvOption {

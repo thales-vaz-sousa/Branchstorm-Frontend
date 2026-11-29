@@ -31,7 +31,24 @@ export class ApiClient {
   }
 
   private url(path: string): string {
-    return `${runtimeEnv.apiUrl()}${path}`;
+    const base = runtimeEnv.apiUrl();
+    if (!base) return path;
+
+    // Em produção (não-mock) o gateway exige prefixo de serviço:
+    // /api/user -> /user/api/user, /api/idea/tree/x -> /idea/api/idea/tree/x
+    if (!runtimeEnv.useMocks() && path.startsWith('/api/')) {
+      const segments = path.split('/');
+      const service = segments[2];
+      if (service) {
+        const rest = segments.slice(3).join('/');
+        const prefixed = rest
+          ? `/${service}/api/${service}/${rest}`
+          : `/${service}/api/${service}`;
+        return `${base}${prefixed}`;
+      }
+    }
+
+    return `${base}${path}`;
   }
 
   private toParams(params?: QueryParams): HttpParams {

@@ -9,7 +9,7 @@ export interface AppEnvironment {
 export const environment: AppEnvironment = {
   production: true,
   appName: 'Branchstorm',
-  apiUrl: 'https://api.branchstorm.tech',
+  apiUrl: 'https://branchstorm.onrender.com',
   docsUrl: 'https://docs.branchstorm.tech',
   // Temporário: até o gateway sair do spin-down, o site usa o mock no navegador
   // (faixa "Modo demonstração" fica visível). Voltar para false quando o
