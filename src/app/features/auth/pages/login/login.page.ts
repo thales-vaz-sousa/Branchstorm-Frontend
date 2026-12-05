@@ -8,6 +8,7 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
 import { SpinnerComponent } from '@shared/ui/spinner/spinner.component';
 import { SessionStore } from '@core/auth/session.store';
 import { anyMockEnabled } from '@core/mock/mock-mode';
+import { runtimeEnv, type RuntimeEnvId } from '@core/env/runtime-env';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { UserDirectoryStore } from '@features/users/state/user-directory.store';
@@ -37,6 +38,7 @@ export class LoginPage {
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly environment = environment;
+  protected readonly runtimeEnv = runtimeEnv;
   protected readonly demoMode = anyMockEnabled();
   protected readonly loading = this.users.loading;
   protected readonly error = this.users.error;
@@ -80,6 +82,12 @@ export class LoginPage {
     if (!this.selectedCode()) {
       this.selectedCode.set(this.usersList()[0]?.code ?? null);
     }
+  }
+
+  /** Troca o ambiente antes de entrar; a página recarrega e lista os usuários do novo ambiente. */
+  protected setEnvironment(id: string): void {
+    if (id === runtimeEnv.selected()) return;
+    runtimeEnv.select(id as RuntimeEnvId);
   }
 
   protected setUserQuery(value: string): void {

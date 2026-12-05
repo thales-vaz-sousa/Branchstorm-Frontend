@@ -4,6 +4,21 @@
       <img src="brand/leaf-green.png" alt="" width="24" height="24" />
       <span>Branchstorm</span>
     </div>
+    <div class="login__env">
+      <label class="login__field-label" for="login-env">{{ 'env.title' | translate }}</label>
+      <select
+        id="login-env"
+        class="bs-input login__env-select"
+        [value]="runtimeEnv.selected()"
+        (change)="setEnvironment($any($event.target).value)">
+        @for (option of runtimeEnv.options; track option.id) {
+          <option [value]="option.id" [selected]="runtimeEnv.selected() === option.id">
+            {{ option.labelKey | translate }}
+          </option>
+        }
+      </select>
+    </div>
+
     @if (demoMode) {
       <div class="login__demo">
         <app-banner tone="demo">{{ 'shell.demo' | translate }}</app-banner>
