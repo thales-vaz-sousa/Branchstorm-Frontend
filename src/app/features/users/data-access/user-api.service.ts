@@ -25,6 +25,11 @@ export class UserApi {
     return this.api.post<UserResult>('/api/user', request);
   }
 
+  /** Troca o ID token do Google pelo usuário do Branchstorm (criado no primeiro acesso). */
+  signInWithGoogle(credential: string): Observable<UserResult> {
+    return this.api.post<UserResult>('/api/user/auth/google', { credential });
+  }
+
   findByCodes(codes: readonly string[]): Observable<UserResult[]> {
     const uniqueCodes = [...new Set(codes)];
 
