@@ -4,6 +4,8 @@ export interface AppEnvironment {
   readonly apiUrl: string;
   readonly docsUrl: string;
   readonly useMocks: boolean;
+  /** OAuth Client ID (Web) do Google Cloud. Vazio desliga o login com Google. É público, não é segredo. */
+  readonly googleClientId: string;
 }
 
 export const environment: AppEnvironment = {
@@ -15,4 +17,5 @@ export const environment: AppEnvironment = {
   // (faixa "Modo demonstração" fica visível). Voltar para false quando o
   // back-end estiver no ar em https://api.branchstorm.tech.
   useMocks: true,
+  googleClientId: '',
 };

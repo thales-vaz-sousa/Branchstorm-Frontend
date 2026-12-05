@@ -4,4 +4,5 @@ export const environment = {
   apiUrl: '',
   docsUrl: 'http://localhost:3000',
   useMocks: true,
+  googleClientId: '',
 };

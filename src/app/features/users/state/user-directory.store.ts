@@ -57,6 +57,12 @@ export class UserDirectoryStore {
     return user;
   }
 
+  async signInWithGoogle(credential: string): Promise<UserResult> {
+    const user = await firstValueFrom(this.api.signInWithGoogle(credential));
+    this.merge([user]);
+    return user;
+  }
+
   private merge(users: readonly UserResult[]): void {
     this._users.update((current) => {
       const byCode = new Map(current.map((user) => [user.code, user] as const));

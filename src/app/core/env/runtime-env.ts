@@ -9,24 +9,28 @@ export interface RuntimeEnvOption {
   readonly labelKey: string;
   readonly apiUrl: string;
   readonly useMocks: boolean;
+  /** Entrar com conta Google em vez de escolher o usuário na lista. */
+  readonly googleLogin: boolean;
 }
 
 const STORAGE_KEY = 'bs.env';
 
 /** A URL vazia no dev usa o proxy (`/api` → gateway), evitando CORS no navegador. */
 export const RUNTIME_ENVIRONMENTS: readonly RuntimeEnvOption[] = [
-  { id: 'demo', labelKey: 'env.demo', apiUrl: environment.apiUrl, useMocks: true },
+  { id: 'demo', labelKey: 'env.demo', apiUrl: environment.apiUrl, useMocks: true, googleLogin: false },
   {
     id: 'local',
     labelKey: 'env.local',
     apiUrl: environment.production ? 'http://localhost:5010' : '',
     useMocks: false,
+    googleLogin: false,
   },
   {
     id: 'production',
     labelKey: 'env.production',
     apiUrl: 'https://branchstorm.onrender.com',
     useMocks: false,
+    googleLogin: true,
   },
 ];
 
@@ -57,6 +61,8 @@ export const runtimeEnv = {
   current,
   apiUrl: (): string => current().apiUrl,
   useMocks: (): boolean => current().useMocks,
+  /** Login com Google só vale no ambiente que pede e com Client ID configurado. */
+  googleLogin: (): boolean => current().googleLogin && !!environment.googleClientId,
   select(id: RuntimeEnvId): void {
     try {
       localStorage.setItem(STORAGE_KEY, id);

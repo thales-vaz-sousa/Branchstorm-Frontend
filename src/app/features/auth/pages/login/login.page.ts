@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  type ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonDirective } from '@shared/ui/button/button.directive';
@@ -7,12 +17,14 @@ import { BannerComponent } from '@shared/ui/banner/banner.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { SpinnerComponent } from '@shared/ui/spinner/spinner.component';
 import { SessionStore } from '@core/auth/session.store';
+import { GoogleIdentityService } from '@core/auth/google-identity.service';
 import { anyMockEnabled } from '@core/mock/mock-mode';
 import { runtimeEnv, type RuntimeEnvId } from '@core/env/runtime-env';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { UserDirectoryStore } from '@features/users/state/user-directory.store';
 import { environment } from '@env/environment';
+import type { UserResult } from '@shared/models/user.model';
 
 @Component({
   selector: 'app-login-page',
@@ -36,9 +48,15 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly google = inject(GoogleIdentityService);
 
   protected readonly environment = environment;
   protected readonly runtimeEnv = runtimeEnv;
+  /** No ambiente de produção a identificação é pela conta Google; nos demais, pela lista. */
+  protected readonly googleLogin = runtimeEnv.googleLogin();
+  protected readonly googleBusy = signal(false);
+  protected readonly googleError = signal<string | null>(null);
+  private readonly googleButton = viewChild<ElementRef<HTMLElement>>('googleButton');
   protected readonly demoMode = anyMockEnabled();
   protected readonly loading = this.users.loading;
   protected readonly error = this.users.error;
@@ -73,7 +91,46 @@ export class LoginPage {
       document.title = `${this.i18n.t('login.enter')} · Branchstorm`;
     });
 
-    void this.loadUsers();
+    if (this.googleLogin) {
+      afterNextRender(() => void this.renderGoogleButton());
+    } else {
+      void this.loadUsers();
+    }
+  }
+
+  protected async renderGoogleButton(): Promise<void> {
+    const host = this.googleButton()?.nativeElement;
+    if (!host) return;
+
+    this.googleError.set(null);
+
+    try {
+      await this.google.renderButton(
+        host,
+        (credential) => void this.signInWithGoogle(credential),
+        this.i18n.lang() === 'pt' ? 'pt-BR' : this.i18n.lang(),
+      );
+    } catch (error) {
+      this.googleError.set(
+        error instanceof Error ? error.message : this.i18n.t('login.google.loadError'),
+      );
+    }
+  }
+
+  private async signInWithGoogle(credential: string): Promise<void> {
+    this.googleBusy.set(true);
+    this.googleError.set(null);
+
+    try {
+      const user = await this.users.signInWithGoogle(credential);
+      await this.finishLogin(user);
+    } catch (error) {
+      this.googleError.set(
+        error instanceof Error && error.message ? error.message : this.i18n.t('login.google.error'),
+      );
+    } finally {
+      this.googleBusy.set(false);
+    }
   }
 
   protected async loadUsers(): Promise<void> {
@@ -143,6 +200,10 @@ export class LoginPage {
       return;
     }
 
+    await this.finishLogin(user);
+  }
+
+  private async finishLogin(user: UserResult): Promise<void> {
     this.session.setUser(user);
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/equipes';
     await this.router.navigateByUrl(returnUrl);
