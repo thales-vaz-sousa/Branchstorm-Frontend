@@ -432,9 +432,12 @@ function handleFeedback(
   database: ReturnType<typeof getMockDatabase>,
 ): Observable<HttpEvent<unknown>> {
   if (request.method === 'GET') {
-    const linkCode = url.searchParams.get('linkCode');
-    const feedbacks = linkCode
-      ? database.feedbacks.filter((feedback) => feedback.linkCode === linkCode)
+    const linkCodes = [
+      ...url.searchParams.getAll('linkCodes'),
+      ...url.searchParams.getAll('linkCode'),
+    ];
+    const feedbacks = linkCodes.length
+      ? database.feedbacks.filter((feedback) => linkCodes.includes(feedback.linkCode))
       : database.feedbacks;
 
     return json(feedbacks);
