@@ -18,8 +18,9 @@ export class FeedbackApi {
   private readonly api = inject(ApiClient);
 
   list(linkCode: string): Observable<FeedbackResult[]> {
+    // O serviço de Feedback filtra por `linkCodes` (lote); `GET /{linkCode}` devolve um só item.
     return this.api
-      .get<ApiFeedback[]>('/api/feedbacks', { linkCode })
+      .get<ApiFeedback[]>('/api/feedbacks', { linkCodes: [linkCode] })
       .pipe(map((feedbacks) => (feedbacks ?? []).map(normalizeFeedback)));
   }
 

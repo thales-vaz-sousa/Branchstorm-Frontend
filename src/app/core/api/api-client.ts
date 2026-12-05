@@ -3,6 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { runtimeEnv } from '@core/env/runtime-env';
 
+/** Recurso da rota (`/api/<recurso>`) → prefixo da location no nginx do gateway. */
+const GATEWAY_PREFIX: Readonly<Record<string, string>> = {
+  user: 'user',
+  team: 'team',
+  idea: 'idea',
+  hypothesis: 'hypothesis',
+  feedbacks: 'feedback',
+};
+
 export type QueryValue = string | number | boolean | null | undefined;
 export type QueryParams = Readonly<Record<string, QueryValue | readonly string[]>>;
 
@@ -34,17 +43,13 @@ export class ApiClient {
     const base = runtimeEnv.apiUrl();
     if (!base) return path;
 
-    // Em produção (não-mock) o gateway exige prefixo de serviço:
-    // /api/user -> /user/api/user, /api/idea/tree/x -> /idea/api/idea/tree/x
+    // Em produção (não-mock) o gateway (nginx) exige o prefixo do serviço:
+    // /api/user -> /user/api/user, /api/feedbacks?x -> /feedback/api/feedbacks?x
     if (!runtimeEnv.useMocks() && path.startsWith('/api/')) {
-      const segments = path.split('/');
-      const service = segments[2];
-      if (service) {
-        const rest = segments.slice(3).join('/');
-        const prefixed = rest
-          ? `/${service}/api/${service}/${rest}`
-          : `/${service}/api/${service}`;
-        return `${base}${prefixed}`;
+      const resource = path.split(/[/?]/)[2] ?? '';
+      const prefix = GATEWAY_PREFIX[resource];
+      if (prefix) {
+        return `${base}/${prefix}${path}`;
       }
     }
 
