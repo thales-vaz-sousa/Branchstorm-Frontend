@@ -17,6 +17,7 @@ import { BannerComponent } from '@shared/ui/banner/banner.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { SpinnerComponent } from '@shared/ui/spinner/spinner.component';
 import { SessionStore } from '@core/auth/session.store';
+import { safeReturnUrl } from '@core/auth/return-url';
 import { GoogleIdentityService } from '@core/auth/google-identity.service';
 import { anyMockEnabled } from '@core/mock/mock-mode';
 import { runtimeEnv, type RuntimeEnvId } from '@core/env/runtime-env';
@@ -24,7 +25,6 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { UserDirectoryStore } from '@features/users/state/user-directory.store';
 import { environment } from '@env/environment';
-import type { UserResult } from '@shared/models/user.model';
 
 @Component({
   selector: 'app-login-page',
@@ -66,6 +66,8 @@ export class LoginPage {
   protected readonly showCreate = signal(false);
   protected readonly creating = signal(false);
   protected readonly createError = signal<string | null>(null);
+  protected readonly entering = signal(false);
+  protected readonly enterError = signal<string | null>(null);
   protected readonly comboboxOpen = signal(false);
 
   protected readonly selectedUser = computed(() => {
@@ -122,8 +124,9 @@ export class LoginPage {
     this.googleError.set(null);
 
     try {
-      const user = await this.users.signInWithGoogle(credential);
-      await this.finishLogin(user);
+      const session = await this.users.signInWithGoogle(credential);
+      this.session.setSession(session);
+      await this.goToReturnUrl();
     } catch (error) {
       this.googleError.set(
         error instanceof Error && error.message ? error.message : this.i18n.t('login.google.error'),
@@ -200,12 +203,30 @@ export class LoginPage {
       return;
     }
 
-    await this.finishLogin(user);
+    if (runtimeEnv.useMocks()) {
+      // Demonstração: tudo roda no navegador, sem back-end e sem token.
+      this.session.setUser(user);
+    } else {
+      // API local: o back-end só emite token pela rota de desenvolvimento (Development).
+      this.enterError.set(null);
+      this.entering.set(true);
+      try {
+        this.session.setSession(await this.users.signInForDevelopment(user.code));
+      } catch (error) {
+        this.enterError.set(
+          error instanceof Error && error.message ? error.message : this.i18n.t('login.enterError'),
+        );
+        return;
+      } finally {
+        this.entering.set(false);
+      }
+    }
+
+    await this.goToReturnUrl();
   }
 
-  private async finishLogin(user: UserResult): Promise<void> {
-    this.session.setUser(user);
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/equipes';
+  private async goToReturnUrl(): Promise<void> {
+    const returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
     await this.router.navigateByUrl(returnUrl);
   }
 }

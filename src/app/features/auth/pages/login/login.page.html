@@ -170,6 +170,7 @@
               variant="filled"
               type="button"
               [disabled]="!selectedUser() || loading()"
+              [loading]="entering()"
               (click)="enter()">
               {{ 'login.enter' | translate }}
             </button>
@@ -178,6 +179,12 @@
             {{ (showCreate() ? 'login.closeCreate' : 'login.openCreate') | translate }}
           </button>
         </div>
+
+        @if (enterError()) {
+          <app-banner tone="error" [title]="'login.enterError' | translate">
+            {{ enterError() }}
+          </app-banner>
+        }
 
         @if (showCreate()) {
           <form

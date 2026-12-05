@@ -51,6 +51,7 @@ const fr: Dict = {
   'login.emailError': 'Entrez un e-mail valide.',
   'login.create': 'Créer et entrer',
   'login.createError': 'Impossible de créer la personne.',
+  'login.enterError': "Connexion impossible. Vérifiez que l'API locale tourne en Development.",
 
   'teams.eyebrow': 'Collaboration',
   'teams.title': 'Équipes',

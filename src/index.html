@@ -2,6 +2,18 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
+    <!--
+      CSP (Aula 15): de onde a página carrega scripts, estilos e imagens, e para onde manda dados.
+      Um script injetado (XSS) não consegue mandar o token para outro site.
+      - script: só o nosso e o Google Identity Services;
+      - connect: só a nossa API (produção e local) e o Google;
+      - style 'unsafe-inline': o Angular injeta os estilos dos componentes em <style>.
+      Ao mudar a URL da API, atualizar connect-src.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://branchstorm.onrender.com https://api.branchstorm.tech http://localhost:5010 https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>Branchstorm — ideias que se ramificam</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,20 +28,8 @@
     <link
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet" />
-    <script>
-      // Apply the persisted theme before first paint to avoid a flash.
-      (function () {
-        try {
-          var stored = localStorage.getItem('bs.theme');
-          if (stored === 'light' || stored === 'dark') {
-            document.documentElement.dataset.theme = stored;
-            document.documentElement.style.colorScheme = stored;
-          }
-        } catch (error) {
-          /* ignore storage access errors */
-        }
-      })();
-    </script>
+    <!-- Tema antes da primeira pintura, em arquivo próprio para a CSP não precisar de 'unsafe-inline'. -->
+    <script src="theme-init.js"></script>
   </head>
   <body>
     <app-root></app-root>
