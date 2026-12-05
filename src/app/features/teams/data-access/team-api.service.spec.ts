@@ -26,7 +26,9 @@ describe('TeamApi (contrato do gateway)', () => {
 
   beforeEach(() => {
     localStorage.setItem(ENV_KEY, 'demo');
-    localStorage.removeItem('bs.recent.teams');
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('bs.recent.'))
+      .forEach((key) => localStorage.removeItem(key));
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
