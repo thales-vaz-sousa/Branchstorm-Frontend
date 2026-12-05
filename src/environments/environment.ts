@@ -17,5 +17,5 @@ export const environment: AppEnvironment = {
   // (faixa "Modo demonstração" fica visível). Voltar para false quando o
   // back-end estiver no ar em https://api.branchstorm.tech.
   useMocks: true,
-  googleClientId: '',
+  googleClientId: '665259068496-f184nqk67gio263l7jvdjre387fpqc4h.apps.googleusercontent.com',
 };
