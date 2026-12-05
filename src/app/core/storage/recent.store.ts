@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { runtimeEnv } from '@core/env/runtime-env';
 import type { LinkResult, RecentIdea } from '@shared/models/link.model';
 import type { TeamResult } from '@shared/models/team.model';
 
@@ -8,14 +9,65 @@ export interface RecentTeam {
   readonly lastOpenedAt: string;
 }
 
-const RECENT_TEAMS_KEY = 'bs.recent.teams';
-const RECENT_IDEAS_KEY = 'bs.recent.ideas';
+const LEGACY_TEAMS_KEY = 'bs.recent.teams';
+const LEGACY_IDEAS_KEY = 'bs.recent.ideas';
 const MAX_RECENT = 8;
+
+/** Códigos reais da API são GUIDs; os do mock são slugs (`team-satc`, ...). */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Os recentes ficam separados por ambiente (demo, local, produção): antes uma
+ * única chave misturava os dados do mock com os da API real.
+ */
+function scopedKey(base: string): string {
+  return `${base}.${runtimeEnv.current().id}`;
+}
+
+/** Move os recentes da chave antiga (sem ambiente) para a chave de cada ambiente. */
+function migrateLegacy(legacyKey: string): void {
+  let raw: string | null;
+
+  try {
+    raw = localStorage.getItem(legacyKey);
+  } catch {
+    return;
+  }
+
+  if (raw === null) {
+    return;
+  }
+
+  localStorage.removeItem(legacyKey);
+
+  let items: { code?: unknown }[];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    items = Array.isArray(parsed) ? (parsed as { code?: unknown }[]) : [];
+  } catch {
+    return;
+  }
+
+  const env = runtimeEnv.current();
+  const isReal = (item: { code?: unknown }) => typeof item.code === 'string' && GUID.test(item.code);
+  const target = scopedKey(legacyKey);
+
+  // Só os itens que pertencem ao ambiente atual vão para a chave dele.
+  const kept = env.useMocks ? items.filter((item) => !isReal(item)) : items.filter(isReal);
+
+  if (kept.length > 0 && localStorage.getItem(target) === null) {
+    localStorage.setItem(target, JSON.stringify(kept));
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class RecentStore {
-  private readonly _teams = signal<readonly RecentTeam[]>(this.read<RecentTeam>(RECENT_TEAMS_KEY));
-  private readonly _ideas = signal<readonly RecentIdea[]>(this.read<RecentIdea>(RECENT_IDEAS_KEY));
+  // Trocar de ambiente recarrega a página, então as chaves são fixadas aqui.
+  private readonly teamsKey = RecentStore.prepare(LEGACY_TEAMS_KEY);
+  private readonly ideasKey = RecentStore.prepare(LEGACY_IDEAS_KEY);
+
+  private readonly _teams = signal<readonly RecentTeam[]>(this.read<RecentTeam>(this.teamsKey));
+  private readonly _ideas = signal<readonly RecentIdea[]>(this.read<RecentIdea>(this.ideasKey));
 
   readonly teams = this._teams.asReadonly();
   readonly ideas = this._ideas.asReadonly();
@@ -29,7 +81,7 @@ export class RecentStore {
     ].slice(0, MAX_RECENT);
 
     this._teams.set(next);
-    this.write(RECENT_TEAMS_KEY, next);
+    this.write(this.teamsKey, next);
   }
 
   addIdea(link: LinkResult): void {
@@ -44,18 +96,23 @@ export class RecentStore {
     ].slice(0, MAX_RECENT);
 
     this._ideas.set(next);
-    this.write(RECENT_IDEAS_KEY, next);
+    this.write(this.ideasKey, next);
   }
 
   removeIdea(code: string): void {
     const next = this._ideas().filter((item) => item.code !== code);
     this._ideas.set(next);
-    this.write(RECENT_IDEAS_KEY, next);
+    this.write(this.ideasKey, next);
   }
 
   clearIdeas(): void {
     this._ideas.set([]);
-    this.write(RECENT_IDEAS_KEY, []);
+    this.write(this.ideasKey, []);
+  }
+
+  private static prepare(legacyKey: string): string {
+    migrateLegacy(legacyKey);
+    return scopedKey(legacyKey);
   }
 
   private read<T>(key: string): readonly T[] {
