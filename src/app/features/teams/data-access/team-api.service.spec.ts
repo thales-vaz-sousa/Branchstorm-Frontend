@@ -26,6 +26,7 @@ describe('TeamApi (contrato do gateway)', () => {
 
   beforeEach(() => {
     localStorage.setItem(ENV_KEY, 'demo');
+    localStorage.removeItem('bs.recent.teams');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -62,19 +63,40 @@ describe('TeamApi (contrato do gateway)', () => {
     expect(result.members[0]?.role).toBe(TeamMemberRole.Owner);
   });
 
-  it('usa recentes em vez de GET /api/team fora da Demo', async () => {
+  it('lista as equipes do usuário pela API e soma os recentes', async () => {
+    localStorage.setItem(ENV_KEY, 'local');
+    const recent = TestBed.inject(RecentStore);
+    recent.addTeam({ code: 'team-b', name: 'Time B', members: [] } as TeamResult);
+    recent.addTeam({ code: 'team-a', name: 'Time A', members: [] } as TeamResult);
+
+    const promise = firstValueFrom(api.findByUser('user-a'));
+
+    const list = http.expectOne((req) => req.url.endsWith('/api/team'));
+    expect(list.request.params.get('userCode')).toBe('user-a');
+    list.flush([team(1)]);
+
+    http
+      .expectOne((req) => req.url.endsWith('/api/team/team-b'))
+      .flush({ ...team('Admin'), code: 'team-b', name: 'Time B' });
+
+    const teams = await promise;
+    expect(teams.map((item) => item.code)).toEqual(['team-a', 'team-b']);
+    expect(teams[0]?.members[0]?.role).toBe(TeamMemberRole.Owner);
+  });
+
+  it('usa só os recentes se o gateway não tiver a listagem', async () => {
     localStorage.setItem(ENV_KEY, 'local');
     const recent = TestBed.inject(RecentStore);
     recent.addTeam({ code: 'team-a', name: 'Time A', members: [] } as TeamResult);
 
     const promise = firstValueFrom(api.findByUser('user-a'));
 
-    const request = http.expectOne((req) => req.url.endsWith('/api/team/team-a'));
-    request.flush(team(1));
+    http
+      .expectOne((req) => req.url.endsWith('/api/team'))
+      .flush(null, { status: 405, statusText: 'Method Not Allowed' });
+    http.expectOne((req) => req.url.endsWith('/api/team/team-a')).flush(team(1));
 
     const teams = await promise;
     expect(teams).toHaveLength(1);
-    expect(teams[0]?.members[0]?.role).toBe(TeamMemberRole.Owner);
-    http.expectNone((req) => req.url.endsWith('/api/team'));
   });
 });

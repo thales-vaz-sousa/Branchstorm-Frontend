@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, of, type Observable } from 'rxjs';
+import { catchError, defaultIfEmpty, forkJoin, map, of, switchMap, throwError, type Observable } from 'rxjs';
+import { toApiError } from '@core/api/api-error';
 import { ApiClient } from '@core/api/api-client';
 import { runtimeEnv } from '@core/env/runtime-env';
 import { RecentStore } from '@core/storage/recent.store';
@@ -55,29 +56,58 @@ export class TeamApi {
   private readonly api = inject(ApiClient);
   private readonly recent = inject(RecentStore);
 
-  /** O gateway não expõe `GET /api/team`; fora da Demo usamos os recentes. */
   findAll(): Observable<TeamResult[]> {
     return this.findByUser('');
   }
 
-  findByUser(_userCode: string): Observable<TeamResult[]> {
+  /**
+   * Equipes do usuário (`GET /api/team?userCode=`) + recentes abertos neste navegador.
+   * Se o gateway ainda não tiver a listagem (4xx), usa só os recentes.
+   */
+  findByUser(userCode: string): Observable<TeamResult[]> {
     if (runtimeEnv.useMocks()) {
       return this.api
-        .get<ApiTeamResult[]>('/api/team', { userCode: _userCode })
+        .get<ApiTeamResult[]>('/api/team', { userCode })
         .pipe(map(normalizeTeams));
     }
 
-    const recent = this.recent.teams();
+    const listed$: Observable<TeamResult[] | null> = userCode
+      ? this.api.get<ApiTeamResult[]>('/api/team', { userCode }).pipe(
+          map(normalizeTeams),
+          catchError((error: unknown) => {
+            const status = toApiError(error).status;
+            return status !== null && status >= 400 && status < 500
+              ? of(null)
+              : throwError(() => error);
+          }),
+        )
+      : of(null);
 
-    if (recent.length === 0) {
-      return of([]);
-    }
+    return listed$.pipe(
+      switchMap((listed) => {
+        const teams = listed ?? [];
+        const known = new Set(teams.map((team) => team.code));
+        const missing = this.recent.teams().filter((team) => !known.has(team.code));
 
-    return forkJoin(
-      recent.map((team) =>
-        this.findOne(team.code).pipe(catchError(() => of(null))),
-      ),
-    ).pipe(map((teams) => teams.filter((team): team is TeamResult => team !== null)));
+        if (missing.length === 0) {
+          return of(teams);
+        }
+
+        return forkJoin(
+          missing.map((team) =>
+            this.findOne(team.code).pipe(
+              catchError(() => of(null)),
+              defaultIfEmpty(null),
+            ),
+          ),
+        ).pipe(
+          map((extra) => [
+            ...teams,
+            ...extra.filter((team): team is TeamResult => team !== null),
+          ]),
+        );
+      }),
+    );
   }
 
   findOne(code: string): Observable<TeamResult> {
