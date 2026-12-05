@@ -51,6 +51,7 @@ const en: Dict = {
   'login.emailError': 'Enter a valid email.',
   'login.create': 'Create and sign in',
   'login.createError': 'Could not create the person.',
+  'login.enterError': 'Could not sign in. Check that the local API runs in Development.',
 
   'teams.eyebrow': 'Collaboration',
   'teams.title': 'Teams',

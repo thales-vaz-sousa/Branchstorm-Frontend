@@ -53,6 +53,7 @@ const pt: Dict = {
   'login.emailError': 'Informe um e-mail válido.',
   'login.create': 'Criar e entrar',
   'login.createError': 'Não foi possível cadastrar a usuário.',
+  'login.enterError': 'Não foi possível entrar. Confira se a API local está em Development.',
 
   // equipes
   'teams.eyebrow': 'Colaboração',

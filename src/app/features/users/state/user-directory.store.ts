@@ -1,7 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { toApiError, type ApiError } from '@core/api/api-error';
-import type { CreateUserRequest, FindUsersQuery, UserResult } from '@shared/models/user.model';
+import type {
+  AuthSession,
+  CreateUserRequest,
+  FindUsersQuery,
+  UserResult,
+} from '@shared/models/user.model';
 import { UserApi } from '@features/users/data-access/user-api.service';
 
 @Injectable({ providedIn: 'root' })
@@ -57,10 +62,16 @@ export class UserDirectoryStore {
     return user;
   }
 
-  async signInWithGoogle(credential: string): Promise<UserResult> {
-    const user = await firstValueFrom(this.api.signInWithGoogle(credential));
-    this.merge([user]);
-    return user;
+  async signInWithGoogle(credential: string): Promise<AuthSession> {
+    const session = await firstValueFrom(this.api.signInWithGoogle(credential));
+    this.merge([session.user]);
+    return session;
+  }
+
+  async signInForDevelopment(code: string): Promise<AuthSession> {
+    const session = await firstValueFrom(this.api.signInForDevelopment(code));
+    this.merge([session.user]);
+    return session;
   }
 
   private merge(users: readonly UserResult[]): void {
